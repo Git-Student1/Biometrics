@@ -40,3 +40,8 @@ cat >> ~/py310_biometrics/bin/activate <<'EOF'
 export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cublas/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cuda_runtime/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cudnn/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cufft/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/curand/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusolver/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusparse/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/nccl/lib:$LD_LIBRARY_PATH
 EOF
 ```
+
+## Adding venv as jupyter-kernal 
+```bash 
+python -m ipykernel install --user --name py310_biometrics --display-name "Python 3.10 - Biometrics GPU"
+```
