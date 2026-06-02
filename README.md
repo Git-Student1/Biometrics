@@ -1,5 +1,18 @@
-# Installing Dependencies
+# Installing Dependencies 
+The main issue concerning the dependencies is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. To circumvent that, I used Windows WSL2 (´Linux subsystem in windows) as it supports the newest tensorflow version. 
+
+For the Installation of the dependencies I largely followed the official guide: https://www.tensorflow.org/install/pip#windows-wsl2
+
+
 ## Installing on Windows WSL
+### Installing WSL if not already there
+see options: ```wsl --list --online```
+install desired version ```wsl --install -d <DistroName>``` (I chose Ubuntu 22.04, this Ubuntu version comes with Python 3.10) 
+
+### Open WSL
+1 option: open powershell and open a new tab and select the chosen Linux subsystem
+
+### In WSL
 python3 -m venv ~/py310_biometrics
 source ~/py310_biometrics/bin/activate
 python -m pip install --upgrade pip setuptools wheel
