@@ -58,3 +58,8 @@ EOF
 ```bash 
 python -m ipykernel install --user --name py310_biometrics --display-name "Python 3.10 - Biometrics GPU"
 ```
+
+## Installing other dependencies
+```bash 
+sudo apt-get install python3-tk
+```
