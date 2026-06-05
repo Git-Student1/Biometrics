@@ -63,3 +63,93 @@ python -m ipykernel install --user --name py310_biometrics --display-name "Pytho
 ```bash 
 sudo apt-get install python3-tk
 ```
+
+## Add WSL Kernel that can use Kamera (if current cannot)
+In WSL check : ```ls -l /dev/video*```
+No directory -> reason it cannot find camera
+
+### check if camera is available in WSL: 
+run ```lsusb``` 
+if you do not see it: follow guide: https://devblogs.microsoft.com/commandline/connecting-usb-devices-to-wsl/?utm_source=chatgpt.com
+and install usbipd  using``` winget install --interactive --exact dorssel.usbipd-win```
+
+
+### Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but used)
+1. in WSL (compose kernal with correct config):
+
+```bash
+sudo apt update
+sudo apt install build-essential flex bison dwarves libssl-dev libelf-dev bc git
+git clone https://github.com/microsoft/WSL2-Linux-Kernel.git
+cd WSL2-Linux-Kernel
+cp Microsoft/config-wsl .config
+```
+Now we want to make the kernel allow the use easy use of USB Kamreas
+### change config: 
+Goal: 
+
+config edditable by "make menuconfig" should have this: 
+Device Drivers
+  Multimedia support
+    Media drivers
+      Media USB Adapters
+        USB Video Class (UVC) <- this should have a star (=means built-in ->  makes camera usage easier) 
+
+Process: 
+```bash
+scripts/config --enable USB_SUPPORT
+scripts/config --enable USB_COMMON
+scripts/config --enable USB
+scripts/config --enable USBIP_CORE
+scripts/config --enable USBIP_VHCI_HCD
+scripts/config --enable USBIP_VHCI_HC_PORTS
+scripts/config --enable MEDIA_SUPPORT
+scripts/config --enable MEDIA_SUPPORT_FILTER
+scripts/config --enable MEDIA_CAMERA_SUPPORT
+scripts/config --enable MEDIA_USB_SUPPORT
+scripts/config --enable VIDEO_DEV
+scripts/config --enable VIDEO_V4L2
+scripts/config --enable USB_VIDEO_CLASS
+scripts/config --enable USB_VIDEO_CLASS_INPUT_EVDEV
+scripts/config --enable VIDEOBUF2_CORE
+scripts/config --enable VIDEOBUF2_V4L2
+scripts/config --enable VIDEOBUF2_MEMOPS
+scripts/config --enable VIDEOBUF2_VMALLOC
+
+#update config
+make olddefconfig
+
+#check success
+grep -E "CONFIG_MEDIA_SUPPORT|CONFIG_MEDIA_CAMERA_SUPPORT|CONFIG_VIDEO_DEV|CONFIG_VIDEO_V4L2|CONFIG_MEDIA_USB_SUPPORT|CONFIG_USB_VIDEO_CLASS|CONFIG_VIDEOBUF2" .config
+
+#compose
+make -j$(nproc)
+
+
+#copy to windows
+cp arch/x86/boot/bzImage /mnt/c/Users/YOUR_WINDOWS_USERNAME/wsl-kernel-uvc
+```
+
+2. in windows (say that the new wsl-kernel should be used) :
+add or modify .wslconfig:
+```notepad
+[wsl2]
+kernel=C:\\Users\\<YourWindowsUsername>\\wsl-kernel-uvc
+```
+
+```powershell
+wsl --shutdown
+usbipd list
+```
+```powershell
+usbipd bind --busid <BUSID>
+usbipd attach --wsl --distribution Ubuntu-22.04 --busid <BUSID>
+```
+
+3. in wsl (check if wsl-kernel is used and accepted)
+```bash
+uname -r
+lsusb
+ls -l /dev/video*
+v4l2-ctl --list-devices
+```
