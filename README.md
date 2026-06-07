@@ -13,13 +13,21 @@ install desired version ```wsl --install -d <DistroName>``` (I chose Ubuntu 22.0
 1 option: open powershell and open a new tab and select the chosen Linux subsystem
 
 ### In WSL
-python3 -m venv ~/py310_biometrics
-source ~/py310_biometrics/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python3 -m pip install tensorflow[and-cuda]
+#### Setup jupyter
+```bash
+sudu apt install jupyter-notebook
+sudo apt install jupyter-core
+```
 
-apt install jupyter-notebook
-apt install jupyter-core
+#### Setup venv
+```bash
+python3 -m venv ~/projects/Biometrics/py310_biometrics
+source ~/projects/Biometrics/py310_biometrics/bin/activate
+
+python -m pip install --upgrade pip
+python -m pip install --upgrade pip setuptools wheel ipykernel opencv-python matplotlib
+python3 -m pip install tensorflow[and-cuda]
+```
 
 
 ### Following Nvideas CUDA-Linux-WSL Installatation
@@ -36,7 +44,7 @@ sudo apt-get -y install cuda-toolkit-13-3
 ### Using code to see if GPU is recognised: 
 python -c "import tensorflow as tf; print(tf.__version__); print(tf.config.list_physical_devices('GPU'))"
 
-#### When GPU was not recognised:
+#### When GPU not recognised:
 ```bash 
 echo $LD_LIBRARY_PATH
 ``` 
@@ -48,14 +56,16 @@ Temporary Fix:
 ```bash 
 export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cublas/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cuda_runtime/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cudnn/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cufft/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/curand/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusolver/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusparse/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/nccl/lib:$LD_LIBRARY_PATH
 ```
-Permanent Fix
+Permanent Fix (requires temporary fix first)
 ```bash 
-cat >> ~/py310_biometrics/bin/activate <<'EOF'
+cat >> ./py310_biometrics/bin/activate <<'EOF'
 
 # TensorFlow CUDA libraries from pip-installed nvidia packages
 export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cublas/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cuda_runtime/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cudnn/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cufft/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/curand/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusolver/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusparse/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/nccl/lib:$LD_LIBRARY_PATH
 EOF
 ```
+
+now check again
 
 ## Adding venv as jupyter-kernal 
 ```bash 
@@ -156,3 +166,32 @@ lsusb
 ls -l /dev/video*
 v4l2-ctl --list-devices
 ```
+
+# Switch to pycharm for development
+
+## Convert to py file
+jupyter nbconvert --to script [YOUR_NOTEBOOK].ipynb
+
+
+## Transfer from root to user directory (so that python interpreter in wsl venv can be used)
+```bash
+mkdir -p /home/<user>/projects
+cp -r /root/projects/Biometrics /home/<user>/projects/
+chown -R eh:eh /home/<user>/projects/Biometrics
+```
+
+### Setup new venv
+```powershell
+wsl -d Ubuntu-22.04 -u eh
+```
+
+```bash
+cd ~/projects/Biometrics
+rm -rf py310_biometrics
+```
+now steps to create venv again
+
+## In pycharm (requires pro version)
+1. select: add new interpreter -> WSL (<- this WSL selection requires Pycharm Pro which is free for students)
+2. select the env folder and click on ok/apply
+3. red section should appear -> select the already existing interpreter in the env folder
