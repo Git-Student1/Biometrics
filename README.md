@@ -18,6 +18,9 @@ source ~/py310_biometrics/bin/activate
 python -m pip install --upgrade pip setuptools wheel
 python3 -m pip install tensorflow[and-cuda]
 
+apt install jupyter-notebook
+apt install jupyter-core
+
 
 ### Following Nvideas CUDA-Linux-WSL Installatation
 ```bash
