@@ -1,0 +1,265 @@
+# Import tensorflow dependencies - Functional API
+
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten
+import tensorflow as tf
+import os
+
+class FaceRecognitionModel:
+    siamese_model = None
+    model_path = "model"
+    def __init__(self):
+        pass
+
+    def train_model(self,  train_data, test_data, img_preproc_shape):
+        def make_embedding():
+            inp = Input(shape=img_preproc_shape, name='input_image')
+
+            # Understanding Layerparams  Conv2D(64, (10,10)...
+            # - 64: number of filters/kernels for this layer
+            # - (10,10) -> dimensions of filter/kernel
+
+            # First block
+            c1 = Conv2D(64, (10, 10), activation='relu')(inp)
+            m1 = MaxPooling2D(64, (2, 2), padding='same')(c1)
+
+            # Second block
+            c2 = Conv2D(128, (7, 7), activation='relu')(m1)
+            m2 = MaxPooling2D(64, (2, 2), padding='same')(c2)
+
+            # Third block
+            c3 = Conv2D(128, (4, 4), activation='relu')(m2)
+            m3 = MaxPooling2D(64, (2, 2), padding='same')(c3)
+
+            # Final embedding block
+            c4 = Conv2D(256, (4, 4), activation='relu')(m3)
+            f1 = Flatten()(c4)
+            d1 = Dense(4096, activation='sigmoid')(f1)
+
+            return Model(inputs=[inp], outputs=[d1], name='embedding')
+
+        embedding = make_embedding()
+        embedding.summary()
+
+        # ## 4.2 Build Distance Layer
+        # This layer compares the results of the last layer to see how close the anchor and the other image (positive or negative) are.
+
+        # In[30]:
+
+
+
+        # ## 4.3 Make Siamese Model
+        # Model uses the Distance-Layer to evaluate how different two iamge are.
+
+        # In[31]:
+
+        def make_siamese_model():
+
+            # Anchor image input in the network
+            input_image = Input(name='input_img', shape=img_preproc_shape)
+
+            # Validation image in the network
+            validation_image = Input(name='validation_img', shape=img_preproc_shape)
+
+            # Combine siamese distance components
+            siamese_layer = L1Dist()
+            siamese_layer._name = 'distance'
+            distances = siamese_layer(embedding(input_image), embedding(validation_image))
+
+            # Classification layer
+            classifier = Dense(1, activation='sigmoid')(distances)
+
+            return Model(inputs=[input_image, validation_image], outputs=classifier, name='SiameseNetwork')
+
+        self.siamese_model = make_siamese_model()
+        self.siamese_model.summary()
+
+        # # 5. Training
+        # ## 5.1 Setup Loss and Optimizer
+        # The Optimizer's role is to arrive more efficiently and securely at the loss function's global minimum. It prevents getting stuck in local minima and adjusts the learning rate during training.
+        #
+        # ***Adam (Adaptive Moment Estimation)***: **combines the advantages of Momentum**(faster at slope, slows down at lighter slopes) **and RMSprop** (prevents the learning rate from decreasing too quickly during trainin)**
+        # Advantages: works well with large datasets and complex models because it uses memory efficiently and adapts the learning rate for each parameter automatically.
+        #
+        # ***AdamW***: decouples weight decay (regularization) from the gradient update process
+        # Advantages: Better Generalization & Improved Convergence
+        #
+
+        # In[32]:
+
+        binary_cross_loss = tf.losses.BinaryCrossentropy()
+        # TODO: try out different optimizers like Adam, AdamW etc
+        opt = tf.keras.optimizers.AdamW(1e-4)  # 0.0001
+
+        # In[33]:
+
+        ## 5.2 Establish Checkpoints
+
+        # In[34]:
+
+        checkpoint_dir = './training_checkpoints'
+        checkpoint_prefix = os.path.join(checkpoint_dir, 'ckpt')
+        checkpoint = tf.train.Checkpoint(opt=opt, siamese_model=self.siamese_model)
+
+        # ## 5.3 Build Train Step Function
+
+        # In[35]:
+
+        @tf.function
+        def train_step(batch):
+
+            # Record all of our operations
+            with tf.GradientTape() as tape:
+                # Get anchor and positive/negative image
+                X = batch[:2]
+                # Get label
+                y = batch[2]
+
+                # Forward pass
+                y_pred = self.siamese_model(X, training=True)
+                # TODO: check if the line below is a good idea
+                y_pred = tf.squeeze(y_pred, axis=[0, -1])  # shape: (16,)
+
+                # print(y_pred)
+                # Calculate loss
+                loss = binary_cross_loss(y, y_pred)
+                # print(loss)
+
+                # Calculate gradients
+                grad = tape.gradient(loss, self.siamese_model.trainable_variables)
+
+                # Calculate updated weights and apply to siamese model
+                opt.apply_gradients(zip(grad, self.siamese_model.trainable_variables))
+
+            # Return loss
+            return loss, y_pred
+
+        # ## 5.4 Build Training Loop
+
+        # In[36]:
+
+        # Import metric calculations
+        from tensorflow.keras.metrics import Precision, Recall
+
+        def train(data, EPOCHS):
+            # Loop through epochs
+            for epoch in range(1, EPOCHS + 1):
+                print('\n Epoch {}/{}'.format(epoch, EPOCHS))
+                progbar = tf.keras.utils.Progbar(len(data))
+
+                # Creating a metric object
+                r = Recall()
+                p = Precision()
+
+                # Loop through each batch
+                for idx, batch in enumerate(data):
+                    # Run train step here
+                    loss, y_pred = train_step(batch);
+                    # print(y_pred)
+
+                    r.update_state(batch[2], y_pred)
+                    p.update_state(batch[2], y_pred)
+                    progbar.update(idx + 1)
+                print(loss.numpy(), r.result().numpy(), p.result().numpy())
+
+                # Save checkpoints
+                if epoch % 10 == 0:
+                    checkpoint.save(file_prefix=checkpoint_prefix)
+
+        # ## 5.5 Train the model
+
+        # In[ ]:
+
+        EPOCHS = 50
+        train(train_data, EPOCHS)
+
+        # TODO: Frage klären-> Wird das CNN (embedding) auch indirekt mit trainiert? Es scheint mir erstmal nicht so.
+
+        # # 6. Evaluate Model
+        # ## 6.1 Import Metrics
+
+        # In[ ]:
+
+        # Import metric calculations
+        from tensorflow.keras.metrics import Precision, Recall, CategoricalAccuracy, FalseNegatives, FalsePositives, \
+            TrueNegatives, TruePositives
+
+        # ## 6.2 Make Predictions
+
+        # ## 6.3 Calculate Metrics
+
+        # In[ ]:
+
+        r = Recall()
+        p = Precision()
+        fn = FalseNegatives()
+        fp = FalsePositives()
+        tn = TrueNegatives()
+        tp = TruePositives()
+
+        ca = CategoricalAccuracy()
+
+        for test_input, test_val, y_true in test_data.as_numpy_iterator():
+            y_pred = self.siamese_model.predict([test_input, test_val])
+            ca.update_state(y_true, y_pred)
+            r.update_state(y_true, y_pred)
+            p.update_state(y_true, y_pred)
+            fn.update_state(y_true, y_pred)
+            fp.update_state(y_true, y_pred)
+            tn.update_state(y_true, y_pred)
+            tp.update_state(y_true, y_pred)
+
+        print("Recall:", r.result().numpy(), "Precision:", p.result().numpy())
+        print("CategoricalAccuracy:", ca.result())
+        print("FalseNegatives:", fn.result().numpy(), " FalsePositives:", fp.result().numpy())
+        print("TrueNegatives:", tn.result().numpy(), " TruePositives:", tp.result().numpy())
+
+        # Performance v2
+        # ![image.png](attachment:288d9083-3bda-4a8d-b78d-2ce095eee897.png)
+
+        # # 7. Save Model
+        self.save_model()
+
+
+
+        # Reload model3
+
+
+
+    def save_model(self):
+        save_location = os.path.join(self.model_path, self.create_model_name(4))
+        self.siamese_model.save(save_location)
+
+    def create_model_name(self, version):
+        return f'siamesemodelv{version}.keras'
+
+    def load_model(self):
+        models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)
+        model_list_string = ""
+        model_map = dict()
+        for i, file in enumerate(models, start=1):
+            filename = file.numpy().decode("utf-8")
+            model_list_string += f"{i}: {filename}\n"
+            model_map.update({i: filename})
+
+        model_choice = input(model_list_string)
+        model_path = model_map.get(int(model_choice))
+        print(f"loading model {model_path}")
+
+        self.siamese_model = tf.keras.models.load_model(model_path,
+                                                        custom_objects={'L1Dist': L1Dist,
+                                                                        'BinaryCrossentropy': tf.losses.BinaryCrossentropy})
+    def get_model(self):
+        return self.siamese_model
+
+
+# Siamese L1 Distance class
+class L1Dist(Layer):
+
+    # Init method - inheritance
+    def __init__(self, **kwargs):
+        super().__init__()
+
+    # Magic happens here - similarity calculation
+    def call(self, input_embedding, validation_embedding):
+        return tf.math.abs(tf.subtract(input_embedding, validation_embedding))
