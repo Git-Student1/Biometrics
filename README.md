@@ -90,11 +90,18 @@ and install usbipd  using``` winget install --interactive --exact dorssel.usbipd
 ### Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but used)
 1. in WSL (compose kernal with correct config):
 
+IMPORTANT: check current wsl version in windows
+```powershell 
+wsl uname -r
+```
+
+
 ```bash
 sudo apt update
 sudo apt install build-essential flex bison dwarves libssl-dev libelf-dev bc git
 git clone https://github.com/microsoft/WSL2-Linux-Kernel.git
 cd WSL2-Linux-Kernel
+git checkout <version of current wsl>
 cp Microsoft/config-wsl .config
 ```
 Now we want to make the kernel allow the use easy use of USB Kamreas
