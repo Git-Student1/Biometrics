@@ -25,17 +25,19 @@ RUN apt-get install -y --no-install-recommends \
     v4l-utils
 RUN rm -rf /var/lib/apt/lists/* # cleans up apt installs list
 
+
 COPY requirements ./requirements
 RUN pip install --no-cache-dir -r requirements/docker.txt
 
 # Copy in the source code
 #COPY src ./src
+
 COPY data ./data
 COPY model ./model
 COPY application_data ./application_data
 COPY Biometrics.py ./
 COPY FaceRecognitionModel.py ./
-
+COPY lfw-funneled.tgz ./
 
 
 #RUN echo $LD_LIBRARY_PATH
