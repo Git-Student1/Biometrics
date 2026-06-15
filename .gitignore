@@ -6,3 +6,4 @@
 !requirements.txt
 !Biometrics.py
 !FaceRecognitionModel.py
+!Dockerfile
