@@ -20,7 +20,6 @@ import numpy as np
 from matplotlib import pyplot as plt
 import sys
 import tarfile
-import cv2
 import uuid
 
 from pathlib import Path

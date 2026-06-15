@@ -206,6 +206,26 @@ now steps to create venv again
 
 
 # Docker
+## Problems
 When docker is crashing after installing new wsl kernel, make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
 In the wsl deistibution check ```docker context ls```.
 First try to use default: ```docker context use default```.
+
+
+## create docker image
+```docker built -t face_recognition .```
+
+
+
+## run docker image 
+
+```
+docker run --rm -it --gpus all \
+  --device=/dev/video0:/dev/video0 \
+  -e DISPLAY=$DISPLAY \
+  -e WAYLAND_DISPLAY=$WAYLAND_DISPLAY \
+  -e XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR \
+  -v /tmp/.X11-unix:/tmp/.X11-unix \
+  -v /mnt/wslg:/mnt/wslg \
+  face_recognition
+```
