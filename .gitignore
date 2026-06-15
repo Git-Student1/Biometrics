@@ -8,3 +8,4 @@
 !FaceRecognitionModel.py
 !Dockerfile
 !requirements/
+!requirements/**
