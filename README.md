@@ -202,3 +202,10 @@ now steps to create venv again
 1. select: add new interpreter -> WSL (<- this WSL selection requires Pycharm Pro which is free for students)
 2. select the env folder and click on ok/apply
 3. red section should appear -> select the already existing interpreter in the env folder
+
+
+
+# Docker
+When docker is crashing after installing new wsl kernel, make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
+in the wsl deistibution check ```docker context ls```
+first try to use default: ```docker context use default```
