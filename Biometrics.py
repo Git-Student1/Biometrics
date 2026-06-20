@@ -377,7 +377,7 @@ class FaceRecognision:
                 # Save input image to application_data/input_image folder
                 cv2.imwrite(os.path.join('application_data', 'input_image', input_img_name), frame)
                 # Run verification
-                results, verified = self.verify(siamese_model, 0.9, 0.8, input_img_name)
+                results, verified = self.verify(siamese_model, 0.7, 0.5, input_img_name)
                 print(results)
                 print(verified)
 

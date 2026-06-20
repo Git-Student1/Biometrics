@@ -1,9 +1,14 @@
 #https://stackoverflow.com/questions/59681129/setting-specific-python-version-in-docker-file-with-specfic-non-python-base-imag
 
-#FROM ubuntu:latest
+#Using this image + tensorflow (11.67GB) is smaller compared to python:3.13-slim-bookworm + tensorflow[and-cuda] (13.75GB)
+# -> The real problem here is the size of cuda which apparently cannot really be circumvented by my knowledge
 FROM nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04
-LABEL authors="Maximilian"
+LABEL authors="Musterman"
 
+#only important when using FROM python<version> + tensorflow[and-cuda]
+#ARG python_version="python3.13"
+#ARG nvidia_path="/usr/local/lib/${python_version}/site-packages/nvidia"
+#ENV LD_LIBRARY_PATH="${nvidia_path}/cublas/lib:${nvidia_path}/cuda_runtime/lib:${nvidia_path}/cudnn/lib:${nvidia_path}/cufft/lib:${nvidia_path}/curand/lib:${nvidia_path}/cusolver/lib:${nvidia_path}/cusparse/lib:${nvidia_path}/nccl/lib:${nvidia_path}/nvjitlink/lib:${LD_LIBRARY_PATH}"
 
 # Install the application dependencies
 RUN apt-get update
@@ -27,11 +32,10 @@ RUN rm -rf /var/lib/apt/lists/* # cleans up apt installs list
 
 
 COPY requirements ./requirements
-RUN pip install --no-cache-dir -r requirements/docker.txt
+#using caching to improve docker iamge creation time for unchanged dependencies by a large abount
+RUN  --mount=type=cache,target=/root/.cache/pip pip install -r requirements/docker.txt
 
 # Copy in the source code
-#COPY src ./src
-
 COPY data ./data
 COPY model ./model
 COPY application_data ./application_data
@@ -40,8 +44,5 @@ COPY FaceRecognitionModel.py ./
 COPY lfw-funneled.tgz ./
 
 
-#RUN echo $LD_LIBRARY_PATH
-#RUN export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cublas/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cuda_runtime/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cudnn/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cufft/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/curand/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusolver/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/cusparse/lib:$VIRTUAL_ENV/lib/python3.10/site-packages/nvidia/nccl/lib:$LD_LIBRARY_PATH
-#RUN echo $LD_LIBRARY_PATH
-CMD ["nvidia-smi"]
-CMD [ "python3", "Biometrics.py"]
+
+CMD ["python3", "Biometrics.py"]
