@@ -1,6 +1,6 @@
 #https://stackoverflow.com/questions/59681129/setting-specific-python-version-in-docker-file-with-specfic-non-python-base-imag
 
-#Using this image + tensorflow (11.67GB) is smaller compared to python:3.13-slim-bookworm + tensorflow[and-cuda] (13.75GB)
+#Using nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04 + tensorflow (11.67GB) is smaller compared to python:3.13-slim-bookworm + tensorflow[and-cuda] (13.75GB)
 # -> The real problem here is the size of cuda which apparently cannot really be circumvented by my knowledge
 FROM nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04
 LABEL authors="Musterman"
