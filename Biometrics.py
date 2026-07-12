@@ -24,6 +24,7 @@ import uuid
 
 from pathlib import Path
 import shutil
+import tkinter as tk
 
 
 import tensorflow as tf
@@ -43,8 +44,10 @@ class FaceRecognision:
 
     IMAGES_TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
 
-    tar_name = "lfw-funneled.tgz"
-    folder_name = "lfw_funneled"
+    lfw_tar_name = "lfw-funneled.tgz"
+    lfw_folder_name = "lfw_funneled"
+
+
 
     img_postproc_width = 100
     img_postproc_height = 100
@@ -53,7 +56,8 @@ class FaceRecognision:
 
 
     def __init__(self):
-        pass
+        self.identification_folder = None
+        self.verification_folder = None
 
     def print_system_info(self):
         # Check correct dependency setup and if GPU is recognised
@@ -104,9 +108,9 @@ class FaceRecognision:
         # unpack negative Images
         # Uncompress Tar GZ Labelled Faces in the Wild Dataset
 
-        folder_name = self.folder_name
+        folder_name = self.lfw_folder_name
 
-        with tarfile.open(self.tar_name, "r:gz") as tar:
+        with tarfile.open(self.lfw_tar_name, "r:gz") as tar:
             tar.extractall(folder_name)
 
         # Move negative Images to the following repository data/negative
@@ -320,6 +324,15 @@ class FaceRecognision:
         anchors_arr = []
         positive_pairs_arr = []
         for person in self.get_existing_people():
+            anchor_dir = Path(self.person_path_anc(person))
+            anchor_files = list(anchor_dir.glob("*.jpg"))
+            positive_dir = Path(self.person_path_pos(person))
+            positive_files = list(positive_dir.glob("*.jpg"))
+
+            if not anchor_files or not positive_files:
+                print(f"Skipping {person}: no anchor or positive images found.")
+                continue
+
             anchor = tf.data.Dataset.list_files(self.person_path_anc(person) + '/*.jpg')
             positive = tf.data.Dataset.list_files(self.person_path_pos(person)+ '/*.jpg')
             #self.test_images()
@@ -413,8 +426,8 @@ class FaceRecognision:
     def verify(self, model, detection_threshold, verification_threshold, input_img_name):
         # Build results array
         results = []
-
         input_img = self.preprocess_image(os.path.join('application_data', 'input_image', input_img_name))
+
         ver_path = os.path.join('application_data', 'verification_images')
 
         for image in tf.data.Dataset.list_files(ver_path+'/*.jpg'):
@@ -433,11 +446,110 @@ class FaceRecognision:
 
         return results, verified
 
+    def identify(self,
+    model,
+    detection_threshold: float,
+    identification_threshold: float,
+    input_img_name: str,
+):
+
+        identification_path = Path(self.identification_folder)
+        if not identification_path.is_dir():
+            raise FileNotFoundError(f"Lookup directory not found: {identification_path}")
+
+        # path image for identification
+        input_path = Path(
+            "application_data",
+            "input_image",
+            input_img_name,
+        )
+        if not input_path.is_file():
+            raise FileNotFoundError(f"Input image not found: {input_path}")
+        input_img = self.preprocess_image(str(input_path))
+        class_scores = {}
+        valid_extensions = {".jpg", ".jpeg", ".png"}
+        # Each directory in lookup_path represents one person/class.
+        class_directories = sorted(
+            directory
+            for directory in identification_path.iterdir()
+            if directory.is_dir()
+        )
+        if not class_directories:
+            raise ValueError(f"No class directories found in: {identification_path}")
+
+        for class_directory in class_directories:
+            ident_image_paths = sorted(
+                image_path
+                for image_path in class_directory.iterdir()
+                if image_path.is_file()
+                and image_path.suffix.lower() in valid_extensions
+            )
+
+            # Ignore empty class directories.
+            if not ident_image_paths:
+                continue
+
+            predictions = []
+
+            for ident_image_path in ident_image_paths:
+                ident_img = self.preprocess_image(str(ident_image_path))
+                # Add a batch dimension to both images.
+                prediction = model.predict(list(np.expand_dims([input_img, ident_img], axis=1)))
+                # Convert outputs such as [[0.92]] to a Python float.
+                similarity = float(np.asarray(prediction).squeeze())
+                predictions.append(similarity)
+
+            predictions_array = np.asarray(predictions, dtype=np.float32)
+
+            positive_matches = int(
+                np.sum(predictions_array > detection_threshold)
+            )
+
+            # Proportion of this class's lookup images that matched.
+            match_ratio = positive_matches / len(predictions)
+
+            class_scores[class_directory.name] = {
+                "predictions": predictions,
+                "positive_matches": positive_matches,
+                "total_images": len(predictions),
+                "match_ratio": float(match_ratio),
+                "mean_similarity": float(np.mean(predictions_array)),
+                "max_similarity": float(np.max(predictions_array)),
+            }
+
+        if not class_scores:
+            raise ValueError(
+                f"No matches were found under: {identification_path}"
+            )
+
+            # Select the class with the greatest match ratio. Mean similarity acts as
+            # a tie-breaker when multiple classes have the same match ratio.
+        best_class = max(
+            class_scores,
+            key=lambda class_name: (
+                class_scores[class_name]["match_ratio"],
+                class_scores[class_name]["mean_similarity"],
+            ),
+        )
+
+        best_score = class_scores[best_class]["match_ratio"]
+
+        predicted_class = (
+            best_class
+            if best_score > identification_threshold
+            else None
+        )
+
+        return predicted_class, class_scores
+
+
 
 
     def verification_process(self, siamese_model):
         input_img_name = "input_image.jpg"
         cap = self.findCap()
+        detection_threshold = 0.7
+        verification_identification_threshold = 0.5
         if cap == None:
             raise RuntimeError("Could not find camera, check access of the system to the capera")
         while cap.isOpened():
@@ -448,10 +560,20 @@ class FaceRecognision:
             key_val = cv2.waitKey(10) & 0XFF
             # Verification trigger
             if key_val == ord('v'):
+                while self.verification_folder is None:
+                    self.verification_folder = self.choose_folder("VerificationFolder: Choose a folder with images of that person")
+
                 # Save input image to application_data/input_image folder
                 cv2.imwrite(os.path.join('application_data', 'input_image', input_img_name), frame)
                 # Run verification
-                results, verified = self.verify(siamese_model, 0.7, 0.5, input_img_name)
+                results, verified = self.verify(siamese_model, detection_threshold, verification_identification_threshold, input_img_name)
+                print(results)
+                print(verified)
+
+            if key_val == ord('i'):
+                while self.identification_folder is None:
+                    self.identification_folder = self.choose_folder("Identification Folder: Choose a folder that contains folders with images of different people for identification ")
+                results, verified = self.identify(siamese_model, detection_threshold, verification_identification_threshold, input_img_name)
                 print(results)
                 print(verified)
 
@@ -459,6 +581,7 @@ class FaceRecognision:
                 break
         cap.release()
         cv2.destroyAllWindows()
+
 
     def start(self):
         # 1.2 Prevent GPU overexertion
@@ -474,8 +597,10 @@ class FaceRecognision:
         face_rec_model = FaceRecognitionModel()
         load_model = "1"==input("press 1 to load model")
         if not load_model:
+            print("creating new model")
             # # 2. Data
             # # 2.1 Collect negative image samples
+            print("- collecting images -")
             self.collect_negative_images()
 
             # # 2.2 Collect ancor and positive image samples
@@ -484,6 +609,7 @@ class FaceRecognision:
             # # 3. Data preprocessing
             # TODO: optional feature -> background removal
             # ## 3.2 Preprocessing - Scale and Resize
+            print("3- preprocessing -")
             img_preproc_shape = self.img_preproc_shape
             preprocessed_image_pairs = self.preprocess_training_data()
 
@@ -508,6 +634,16 @@ class FaceRecognision:
 
         # ## 8.2 OpenCV Real Time Verification
         self.verification_process(siamese_model)
+
+    def choose_folder(self, text:str) -> str:
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        folder_path = tk.filedialog.askdirectory(
+            title=text
+        )
+        root.destroy()
+        return folder_path
 
 
 

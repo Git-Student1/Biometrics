@@ -4,6 +4,7 @@ from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten
 import tensorflow as tf
 import os
+from pathlib import Path
 
 class FaceRecognitionModel:
     siamese_model = None
@@ -21,15 +22,15 @@ class FaceRecognitionModel:
 
             # First block
             c1 = Conv2D(64, (10, 10), activation='relu')(inp)
-            m1 = MaxPooling2D(64, (2, 2), padding='same')(c1)
+            m1 = MaxPooling2D( (2, 2), padding='same')(c1)
 
             # Second block
             c2 = Conv2D(128, (7, 7), activation='relu')(m1)
-            m2 = MaxPooling2D(64, (2, 2), padding='same')(c2)
+            m2 = MaxPooling2D((2, 2), padding='same')(c2)
 
             # Third block
             c3 = Conv2D(128, (4, 4), activation='relu')(m2)
-            m3 = MaxPooling2D(64, (2, 2), padding='same')(c3)
+            m3 = MaxPooling2D( (2, 2), padding='same')(c3)
 
             # Final embedding block
             c4 = Conv2D(256, (4, 4), activation='relu')(m3)
@@ -227,8 +228,14 @@ class FaceRecognitionModel:
 
 
     def save_model(self):
-        save_location = os.path.join(self.model_path, self.create_model_name(4))
-        self.siamese_model.save(save_location)
+        for i in range(1,100):
+            model_path =Path(self.model_path, self.create_model_name(i))
+            if not model_path.exists():
+                save_location = os.path.join(self.model_path, self.create_model_name(4))
+                self.siamese_model.save(save_location)
+                print(f"saved model as {model_path}")
+                break
+        print("failed to save model name, too many models")
 
     def create_model_name(self, version):
         return f'siamesemodelv{version}.keras'
