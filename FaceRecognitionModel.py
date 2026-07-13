@@ -231,10 +231,10 @@ class FaceRecognitionModel:
         for i in range(1,100):
             model_path =Path(self.model_path, self.create_model_name(i))
             if not model_path.exists():
-                save_location = os.path.join(self.model_path, self.create_model_name(4))
+                save_location = os.path.join(self.model_path, self.create_model_name(i))
                 self.siamese_model.save(save_location)
                 print(f"saved model as {model_path}")
-                break
+                return
         print("failed to save model name, too many models")
 
     def create_model_name(self, version):
