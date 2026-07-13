@@ -28,7 +28,7 @@ import tkinter as tk
 
 
 import tensorflow as tf
-from customtkinter import filedialog
+from tkinter import filedialog
 
 
 # #
@@ -644,9 +644,6 @@ class FaceRecognision:
         )
         root.destroy()
         return folder_path
-
-
-
 
 
 
