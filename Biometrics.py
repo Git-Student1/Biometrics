@@ -28,7 +28,7 @@ import tkinter as tk
 
 
 import tensorflow as tf
-from tkinter.filedialog import askdirectory
+from customtkinter import filedialog
 
 
 # #
@@ -52,6 +52,9 @@ class FaceRecognision:
     img_postproc_width = 100
     img_postproc_height = 100
     img_preproc_shape = (img_postproc_height, img_postproc_width, 3)
+
+    detection_threshold = 0.5
+    verification_identification_threshold = 0.5
 
 
 
@@ -288,9 +291,9 @@ class FaceRecognision:
                     ask_choice = False
                 case "2":
                     print("select positive images folder")
-                    self.POS_PATH = askdirectory()
+                    self.POS_PATH = filedialog.askdirectory()
                     print("select anchor images folder")
-                    self.ANC_PATH = askdirectory()
+                    self.ANC_PATH = filedialog.askdirectory()
                     if self.POS_PATH != () and self.ANC_PATH != ():
                         ask_choice = False
                         print(self.POS_PATH)
@@ -542,40 +545,58 @@ class FaceRecognision:
 
         return predicted_class, class_scores
 
+    def __write_captured_ver_ident_image(self, input_img_name, frame):
+        cv2.imwrite(os.path.join('application_data', 'input_image', input_img_name), frame)
 
+    def __do_identification(self, siamese_model, input_img_name, frame):
+        while self.identification_folder is None:
+            self.identification_folder = self.choose_folder(
+                "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
+        self.__write_captured_ver_ident_image(input_img_name, frame)
+        person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
+                                          self.verification_identification_threshold, input_img_name)
+        print(person)
+        print(all_result_params)
 
+    def __do_verification(self, siamese_model, input_img_name, frame):
+        while self.verification_folder is None:
+            self.verification_folder = self.choose_folder(
+                "VerificationFolder: Choose a folder with images of that person")
+
+        # Save input image to application_data/input_image folder
+        self.__write_captured_ver_ident_image(input_img_name, frame)
+        # Run verification
+        results, verified = self.verify(siamese_model, self.detection_threshold,
+                                        self.verification_identification_threshold, input_img_name)
+        print(results)
+        print(verified)
 
     def verification_process(self, siamese_model):
         input_img_name = "input_image.jpg"
+        options={
+            "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame),
+            "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame)
+        }
+        self.camera_user_interaction("Verification/Identification", options)
+
+
+    def camera_user_interaction(self, text:str, options:dict):
         cap = self.findCap()
-        detection_threshold = 0.7
-        verification_identification_threshold = 0.5
-        if cap == None:
-            raise RuntimeError("Could not find camera, check access of the system to the capera")
+
+        if cap is None:
+            raise RuntimeError("Could not find camera, check access of the system to the camera")
         while cap.isOpened():
+
             ret, frame = cap.read()
             frame = frame[120:120 + 250, 200:200 + 250, :]
 
-            cv2.imshow('Verification', frame)
+            cv2.imshow(text, frame)
             key_val = cv2.waitKey(10) & 0XFF
             # Verification trigger
-            if key_val == ord('v'):
-                while self.verification_folder is None:
-                    self.verification_folder = self.choose_folder("VerificationFolder: Choose a folder with images of that person")
 
-                # Save input image to application_data/input_image folder
-                cv2.imwrite(os.path.join('application_data', 'input_image', input_img_name), frame)
-                # Run verification
-                results, verified = self.verify(siamese_model, detection_threshold, verification_identification_threshold, input_img_name)
-                print(results)
-                print(verified)
-
-            if key_val == ord('i'):
-                while self.identification_folder is None:
-                    self.identification_folder = self.choose_folder("Identification Folder: Choose a folder that contains folders with images of different people for identification ")
-                results, verified = self.identify(siamese_model, detection_threshold, verification_identification_threshold, input_img_name)
-                print(results)
-                print(verified)
+            for key, process in options.items():
+                if key_val == ord(key):
+                    process(frame)
 
             if key_val == ord('q'):
                 break
@@ -639,7 +660,7 @@ class FaceRecognision:
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        folder_path = tk.filedialog.askdirectory(
+        folder_path = filedialog.askdirectory(
             title=text
         )
         root.destroy()
