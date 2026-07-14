@@ -1,12 +1,12 @@
 TODO: Access to recorded images / export function
 
-# How to set up using Linux (Prefered : Ubuntu 22)
+# How to set up using Linux (Preferred  Ubuntu 22)
 
 # About
-This project was set up using ... as a reference.
+This project was set up using nicknocknacks face verification (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
 
-## Differences to ... version
-- Program was changed from jupyter notebook to regular python project to enable execution under windows wsl (more about it under ...)
+## Differences to @nicknocknack s version
+- Program was changed from jupyter-notebook to regular python project to enable execution under windows wsl (more about it under ...)
 - Versioning of saved models + option to load specific model
 - Removal of unused checkpoints heavily reducing filled up storage during modeltraining.
 - User interaction was added
