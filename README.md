@@ -14,16 +14,12 @@ The code lets you train a face-recognition model and use it for verification and
 
 
 
-
 # Running the code
-
-
 ## Using Docker container
+Pull the container maehl/face_recognition from docker hub. 
 
-
-
-***TODO: add were docker container can be found***
-```
+Then run this in the CONSOLE to start a docker container.
+```bash
 devices=()
 
 for dev in /dev/video{0..10}; do
@@ -37,8 +33,9 @@ docker run --rm -it --gpus all \
   -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
   -v /mnt/wslg:/mnt/wslg \
-  face_recognition
+  maehl/face_recognition
 ```
+
 ## Running code files
 
 ### Setup
