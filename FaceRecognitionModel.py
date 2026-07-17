@@ -262,7 +262,7 @@ class FaceRecognitionModel:
         return f'siamesemodelv{version}.keras'
 
     def has_saved_model(self):
-        return Path(self.model_path,'/*.keras').exists()
+        return any(Path(self.model_path).glob("*.keras"))
 
     def load_model(self):
         models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)
