@@ -250,15 +250,15 @@ class FaceRecognitionModel:
             os.makedirs(self.model_path)
 
         for i in range(1,100):
-            model_path =Path(self.model_path, self.create_model_name(i))
+            model_path =Path(self.model_path, self.__create_model_name(i))
             if not model_path.exists():
-                save_location = os.path.join(self.model_path, self.create_model_name(i))
+                save_location = os.path.join(self.model_path, self.__create_model_name(i))
                 self.siamese_model.save(save_location)
                 print(f"saved model as {model_path}")
                 return
         print("failed to save model name, too many models")
 
-    def create_model_name(self, version):
+    def __create_model_name(self, version):
         return f'siamesemodelv{version}.keras'
 
     def has_saved_model(self):
