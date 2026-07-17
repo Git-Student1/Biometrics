@@ -99,8 +99,17 @@ class FaceRecognitionModel:
         # In[34]:
 
         checkpoint_dir = './training_checkpoints'
+        checkpoint_path = tf.train.latest_checkpoint(checkpoint_dir)
         checkpoint_prefix = os.path.join(checkpoint_dir, 'ckpt')
         checkpoint = tf.train.Checkpoint(opt=opt, siamese_model=self.siamese_model)
+        def remove_checkpoints():
+            for item in Path(checkpoint_dir).iterdir():
+                if item.is_file():
+                    item.unlink()
+
+        def load_checkpoint_as_model():
+            checkpoint.restore(checkpoint_path).expect_partial()
+
 
         # ## 5.3 Build Train Step Function
 
@@ -144,6 +153,8 @@ class FaceRecognitionModel:
 
         def train(data, EPOCHS):
             # Loop through epochs
+            best_precision = 0
+            best_checkpoint = None
             for epoch in range(1, EPOCHS + 1):
                 print('\n Epoch {}/{}'.format(epoch, EPOCHS))
                 progbar = tf.keras.utils.Progbar(len(data))
@@ -151,7 +162,7 @@ class FaceRecognitionModel:
                 # Creating a metric object
                 r = Recall()
                 p = Precision()
-
+                loss = tf.keras.metrics.Mean()
                 # Loop through each batch
                 for idx, batch in enumerate(data):
                     # Run train step here
@@ -165,7 +176,17 @@ class FaceRecognitionModel:
 
                 # Save checkpoints
                 if epoch % 10 == 0:
-                    checkpoint.save(file_prefix=checkpoint_prefix)
+                    precision =  self.__evaluate_model_precision(test_data)
+                    if best_precision < precision:
+                        best_precision = precision
+                        remove_checkpoints()
+                        checkpoint.save(file_prefix=checkpoint_prefix)
+                        print("-- saving checkpoint --")
+            final_precision = self.__evaluate_model_precision(test_data)
+            if best_precision > final_precision:
+                print("-- Last checkpoint was better than final model. Loading last checkpoint --")
+                load_checkpoint_as_model()
+
 
         # ## 5.5 Train the model
 
@@ -174,13 +195,14 @@ class FaceRecognitionModel:
         EPOCHS = 50
         train(train_data, EPOCHS)
 
-        # TODO: Frage klären-> Wird das CNN (embedding) auch indirekt mit trainiert? Es scheint mir erstmal nicht so.
+        # # 7. Save Model
+        self.save_model()
 
-        # # 6. Evaluate Model
-        # ## 6.1 Import Metrics
+
+
 
         # In[ ]:
-
+    def __evaluate_model_precision(self, test_data):
         # Import metric calculations
         from tensorflow.keras.metrics import Precision, Recall, CategoricalAccuracy, FalseNegatives, FalsePositives, \
             TrueNegatives, TruePositives
@@ -214,12 +236,8 @@ class FaceRecognitionModel:
         print("CategoricalAccuracy:", ca.result())
         print("FalseNegatives:", fn.result().numpy(), " FalsePositives:", fp.result().numpy())
         print("TrueNegatives:", tn.result().numpy(), " TruePositives:", tp.result().numpy())
+        return p.result().numpy()
 
-        # Performance v2
-        # ![image.png](attachment:288d9083-3bda-4a8d-b78d-2ce095eee897.png)
-
-        # # 7. Save Model
-        self.save_model()
 
 
 
@@ -228,17 +246,23 @@ class FaceRecognitionModel:
 
 
     def save_model(self):
+        if not os.path.isdir(self.model_path):
+            os.makedirs(self.model_path)
+
         for i in range(1,100):
-            model_path =Path(self.model_path, self.create_model_name(i))
+            model_path =Path(self.model_path, self.__create_model_name(i))
             if not model_path.exists():
-                save_location = os.path.join(self.model_path, self.create_model_name(i))
+                save_location = os.path.join(self.model_path, self.__create_model_name(i))
                 self.siamese_model.save(save_location)
                 print(f"saved model as {model_path}")
                 return
         print("failed to save model name, too many models")
 
-    def create_model_name(self, version):
+    def __create_model_name(self, version):
         return f'siamesemodelv{version}.keras'
+
+    def has_saved_model(self):
+        return any(Path(self.model_path).glob("*.keras"))
 
     def load_model(self):
         models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)

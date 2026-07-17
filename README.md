@@ -12,7 +12,9 @@ This project was set up using nicknocknacks face verification (https://github.co
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
 
+The program is optimised for computers with an nvidea graphics card but it can also be run without, using the cpu (allthough much lower).
 
+Depending on the usecases pase positives or false negatives can be worse. In the case of a unlocking a screen you face id false psotives would be worse. The accommondate that example the procrams favors precision over accuracy. 
 
 # Running the code
 ## Using Docker container
@@ -38,14 +40,49 @@ docker run --rm -it --gpus all \
 
 ## Running code files
 
-### Setup
-Download .... and unpack it into the Biometrics folder. 
-Rename the folder containing all the images to **lfw_funneled** if it has another name. 
 
+
+
+### Setup Git Repo
+clone git repo to the desired location
+
+### Create venv with dependencies
+Navigate into the Biometrics folder
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python3 -m pip install --upgrade pip
+pip install -r requirements/local.txt
+sudo apt-get install python3-tk 
+```
+
+### Add training images
+Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople, or download a similary structured one.
+Extract/Unzip the zip into the Biometrics folder. 
+Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
 ![img.png](img.png)
+For the mentioned unzipped dataset you can use the following:
+```bash
+tar -xf lfw-funneled.tgz
+```
 
-If you want to do identification or verification with a trained model, 
-prepare a folder called application_data. 
+
+
+### Start program
+```bash
+python3 Biometrics.py
+```
+
+## How the program works
+
+Load negative images
+Choose a way to add positive images :
+- e.g. create some using a camera (read the console for possible inputs whenyou see the caemra screen)
+Process the images
+Crete model
+Use model for identification or verification
+- If you want to do identification or verification with a trained model, 
+- prepare a folder called application_data. 
 
 ###
 ```bash
@@ -80,6 +117,7 @@ docker build -t face_recognition .
     - when the user does invalid inputs during selection of models, or other interaction options 
 11. I also tried to use CTKFileDialog to improve user experience while selecting folders compared to tk.filedialog (also not i´n the original), but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
   -added requirements file
-12. Lastly a custom requirements folder and requirements file was created to  accomondate for different requirements in the local and the docker variant (original also did not have any kind of requirements.txt)
+12. Furthermore, a custom requirements folder and requirements file was created to  accomondate for different requirements in the local and the docker variant (original also did not have any kind of requirements.txt)
+13. Lastly, overfitting will be prevented by checking performance at checkpoints and using the best one in case it performs better  (better precision) than the final model. The data are split in train and test data and the evaluation is obviously done with the test data every few epochs. 
 
 Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 

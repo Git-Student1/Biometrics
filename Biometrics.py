@@ -6,6 +6,8 @@
 
 import sys
 
+from tensorflow.python.keras.saving.save import load_model
+
 from FaceRecognitionModel import FaceRecognitionModel
 
 print(sys.executable)
@@ -95,7 +97,7 @@ class FaceRecognision:
 
     def create_image_folders(self):
         if not os.path.isdir(self.POS_PATH):
-            os.makedirs(not os.path.isdir(self.POS_PATH))
+            os.makedirs(self.POS_PATH)
         if not os.path.isdir(self.NEG_PATH):
             os.makedirs(self.NEG_PATH)
         if not os.path.isdir(self.ANC_PATH):
@@ -244,16 +246,31 @@ class FaceRecognision:
         return name
 
 
+    def __contains_previously_taken_images(self):
+        people = self.get_existing_people()
+        for person in people:
+            pos_path = Path(self.person_path_pos(person))
+            anc_path = Path(self.person_path_anc(person))
+            if pos_path.is_dir() and anc_path.is_dir() and list(pos_path.glob("*.jpg")) and list(anc_path.glob("*.jpg")):
+                return True
+        return False
+
+
 
     def collect_pos_anchor_images(self):
         cap = self.findCap()
         camere_found = cap != None
 
         options = [("1", "Use example images"), ("2", "Browse explorer"), ("3", "Take new images")]
-
         if not camere_found:
-            print("No camera found, proceeding with example images")
+            print("No camera found. Excluding option to take new images.")
             options.pop()
+
+        has_pre_taken_images = self.__contains_previously_taken_images()
+        if has_pre_taken_images:
+            options.append(("4", "Continue with previously taken images"))
+
+
 
         ask_choice = True
         while ask_choice:
@@ -267,6 +284,7 @@ class FaceRecognision:
                     self.ANC_PATH = self.ANC_EXAMPLE_PATH
                     ask_choice = False
                 case "2":
+                    print("HINT: Images will not be saved in this program")
                     print("select positive images folder")
                     self.POS_PATH = filedialog.askdirectory()
                     print("select anchor images folder")
@@ -282,6 +300,10 @@ class FaceRecognision:
                             person = self.chose_person()
                         self.takeImages1(cap, person)
                         ask_choice = False
+                case "4":
+                    if has_pre_taken_images:
+                        ask_choice = False
+
 
 
     def test_images(self, anchor, positive):
@@ -304,6 +326,7 @@ class FaceRecognision:
         anchors_arr = []
         positive_pairs_arr = []
         for person in self.get_existing_people():
+            print(f"processing images of person {person}")
             anchor_dir = Path(self.person_path_anc(person))
             anchor_files = list(anchor_dir.glob("*.jpg"))
             positive_dir = Path(self.person_path_pos(person))
@@ -334,6 +357,11 @@ class FaceRecognision:
 
             positive_pairs_arr.append(positives)
             anchors_arr.append(anchor)
+
+        if len(positive_pairs_arr)==0:
+            raise Exception("No positive images where found. Aborting training. Please try again and make sure to add positive images through one of the provided ways")
+        if len(anchors_arr)==0:
+            raise Exception("No anchor images where found. Aborting training. Please try again and make sure to add anchor images through one of the provided ways")
 
         all_positive_pairs = positive_pairs_arr[0]
         for p in positive_pairs_arr[1:]:
@@ -599,7 +627,11 @@ class FaceRecognision:
         self.create_image_folders()
 
         face_rec_model = FaceRecognitionModel()
-        load_model = "1"==input("press 1 to load model")
+        if face_rec_model.has_saved_model():
+            load_model = "1"==input("press 1 to load model")
+        else:
+            load_model=False
+            print(f"No models available in folder {face_rec_model.model_path}")
         if not load_model:
             print("creating new model")
             # # 2. Data
@@ -613,7 +645,7 @@ class FaceRecognision:
             # # 3. Data preprocessing
             # TODO: optional feature -> background removal
             # ## 3.2 Preprocessing - Scale and Resize
-            print("3- preprocessing -")
+            print("- preprocessing -")
             img_preproc_shape = self.img_preproc_shape
             preprocessed_image_pairs = self.preprocess_training_data()
 
