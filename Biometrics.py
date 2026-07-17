@@ -37,18 +37,23 @@ from tkinter import filedialog
 
 class FaceRecognision:
 
+
     POS_PATH = os.path.join('data', 'positive')
     NEG_PATH = os.path.join('data', 'negative')
     ANC_PATH = os.path.join('data', 'anchor')
 
     POS_EXAMPLE_PATH = os.path.join('data', 'positive_example')
     ANC_EXAMPLE_PATH = os.path.join('data', 'anchor_example')
+    TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
 
     IMAGES_TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
 
     lfw_tar_name = "lfw-funneled.tgz"
     lfw_folder_name = "lfw_funneled"
 
+
+    DEFAULT_VERIFICATION_FOLDER = os.path.join('application_data','verification_images')
+    DEFAULT_IDENTIFICATION_FOLDER = os.path.join('application_data','identification_images')
 
 
     img_postproc_width = 100
@@ -434,11 +439,9 @@ class FaceRecognision:
     def verify(self, model, detection_threshold, verification_threshold, input_img_name):
         # Build results array
         results = []
-        input_img = self.preprocess_image(os.path.join('application_data', 'input_image', input_img_name))
+        input_img = self.preprocess_image(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name))
 
-        ver_path = os.path.join('application_data', 'verification_images')
-
-        for image in tf.data.Dataset.list_files(ver_path+'/*.jpg'):
+        for image in tf.data.Dataset.list_files(os.path.join(self.verification_folder,'*.jpg')):
             validation_img = self.preprocess_image(image)
 
             # Make Predictions
@@ -449,9 +452,8 @@ class FaceRecognision:
         detection = np.sum(np.array(results) > detection_threshold)
 
         # Verification Threshold: Proportion of positive predictions / total positive samples
-        verification = detection / len(os.listdir(os.path.join('application_data', 'verification_images')))
+        verification = detection / len(os.listdir(self.verification_folder))
         verified = verification > verification_threshold
-
         return results, verified
 
     def identify(self,
@@ -459,7 +461,7 @@ class FaceRecognision:
     detection_threshold: float,
     identification_threshold: float,
     input_img_name: str,
-):
+    ):
 
         identification_path = Path(self.identification_folder)
         if not identification_path.is_dir():
@@ -467,8 +469,7 @@ class FaceRecognision:
 
         # path image for identification
         input_path = Path(
-            "application_data",
-            "input_image",
+            self.TO_CATEGORIZE_PATH,
             input_img_name,
         )
         if not input_path.is_file():
@@ -483,7 +484,7 @@ class FaceRecognision:
             if directory.is_dir()
         )
         if not class_directories:
-            raise ValueError(f"No class directories found in: {identification_path}")
+            raise ValueError(f"No class directories found in folder: {identification_path}")
 
         for class_directory in class_directories:
             ident_image_paths = sorted(
@@ -551,7 +552,7 @@ class FaceRecognision:
         return predicted_class, class_scores
 
     def __write_captured_ver_ident_image(self, input_img_name, frame):
-        cv2.imwrite(os.path.join('application_data', 'input_image', input_img_name), frame)
+        cv2.imwrite(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name), frame)
 
     def __do_identification(self, siamese_model, input_img_name, frame):
         while self.identification_folder is None:
@@ -592,7 +593,7 @@ class FaceRecognision:
             cap = self.findCap()
 
         if cap is None:
-            raise RuntimeError("Could not find camera, check access of the system to the camera")
+            raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
         while cap.isOpened():
 
             ret, frame = cap.read()
@@ -668,13 +669,9 @@ class FaceRecognision:
         self.verification_identification_process(siamese_model)
 
     def choose_folder(self, text:str) -> str:
-        root = tk.Tk()
-        root.withdraw()
-        root.attributes("-topmost", True)
         folder_path = filedialog.askdirectory(
             title=text
         )
-        root.destroy()
         return folder_path
 
 
