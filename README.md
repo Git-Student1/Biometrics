@@ -12,7 +12,7 @@ This project was set up using nicknocknacks face verification (https://github.co
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
 
-
+The program is optimised for computers with an nvidea graphics card but it can also be run without, using the cpu (allthough much lower).
 
 
 # Running the code
@@ -41,7 +41,39 @@ docker run --rm -it --gpus all \
 ```
 ## Running code files
 
-### Setup
+
+
+
+### Setup Git Repo
+clone git repo to the desired location
+
+### Create venv with dependencies
+Navigate into the Biometrics folder
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python3 -m pip install --upgrade pip
+pip install -r requirements/local.txt
+```
+
+### Add training images
+Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople, or download a similary structured one.
+Extract/Unzip the zip into the Biometrics folder. 
+Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
+For the mentioned unzipped dataset you can use the following:
+```bash
+tar -xf lfw-funneled.tgz
+```
+
+
+
+
+### Start program
+```bash
+python3 Biometrics.py
+```
+
+
 Download .... and unpack it into the Biometrics folder. 
 Rename the folder containing all the images to **lfw_funneled** if it has another name. 
 
