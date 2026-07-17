@@ -1,27 +1,88 @@
 TODO: Access to recorded images / export function
+TODO: add other possible camera paths to docker image
 
-# How to set up using Linux (Preferred  Ubuntu 22)
+# System Requirements
+- Linux (Preferred  Ubuntu 22 or 24)
+- Having a camera connected 
+
+
 
 # About
 This project was set up using nicknocknacks face verification (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
 
-## Differences to @nicknocknack s version
-- Program was changed from jupyter-notebook to regular python project to enable execution under windows wsl (more about it under ...)
-- Versioning of saved models + option to load specific model
-- Removal of unused checkpoints heavily reducing filled up storage during modeltraining.
-- User interaction was added
-  - Opiton tonn load model
-  - option to either load existing images froma folder of the users choice or take new ones  
-- Added identification (previouly only had verification)
-- Added docker file for building a docker image
-- Refactorings
+The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
+
+
+
+
+# Running the code
+
+
+## Using Docker container
+
+
+
+***TODO: add were docker container can be found***
+```
+devices=()
+
+for dev in /dev/video{0..10}; do
+  [ -e "$dev" ] && devices+=(--device="$dev:$dev")
+done
+
+docker run --rm -it --gpus all \
+  "${devices[@]}" \
+  -e DISPLAY="$DISPLAY" \
+  -e WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+  -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+  -v /tmp/.X11-unix:/tmp/.X11-unix \
+  -v /mnt/wslg:/mnt/wslg \
+  face_recognition
+```
+## Running code files
+
+### Setup
+Download .... and unpack it into the Biometrics folder. 
+Rename the folder containing all the images to **lfw_funneled** if it has another name. 
+
+![img.png](img.png)
+
+If you want to do identification or verification with a trained model, 
+prepare a folder called application_data. 
+
+###
+```bash
+python3 -m venv ~/projects/Biometrics/biometrics
+source ~/projects/Biometrics/biometrics/bin/activate
+python3 -m pip install --upgrade pip
+
+pip install -r requirements/local.txt
+```
+
+## create docker image (not required if you already have the image, also requires setup as described in "Running code files")
+```bash 
+docker build -t face_recognition .
+```
+
+# Code differences to @nicknocknack s version
+1. The program was changed from jupyter-notebook to a regular python project to enable execution under windows wsl (more about it under ...).
+2. I added versioning of saved models and option to load specific model
+3. As checkpoints where not used I reoved them to heavily reduce the growth of required storage during model training.
+4.  User interaction was added:
+  - An option to load model
+  - An option to either load existing images from a folder of the users choice or take new ones  
+5. Identification was added (previouly it only had verification)
+6. Added docker file for building a docker image
+7. To improve code quality I did some refactorings:
   - removal of multiple code dublications for better maintainablility and extendability (like camera-user interaction: pos/anc image creation & image taking for verification)
   - moved constants to top of the file as field values so that they are ersier to find and modify
-  - Upgraded the project from python3.7 to python 3.10-13 for maintainability
-  - added workflow that allows the user to firetly load an existingmodel before prior training to remove unnessasary code execution and waiting time
-  - added handling
+8.  I upgraded the project from python3.7 to python 3.10-13 for maintainability
+9.  I added a workflow that allows the user to load an existing model before prior training, to remove unnessasary code execution and waiting time
+10.  Handling for different scenarios was added to let the user know what the problem might be:
     - when camera is not available
-    - the usetr does invalid inputs during selection of models, or other interaction options
-  - tried to use CTKFileDialog to improve user experience while selecting files compared to tk.filedialog, but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
+    - when the user does invalid inputs during selection of models, or other interaction options 
+11. I also tried to use CTKFileDialog to improve user experience while selecting folders compared to tk.filedialog (also not i´n the original), but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
   -added requirements file
-  - created custom requirements folder and requirements file structureto accomondate  
+12. Lastly a custom requirements folder and requirements file was created to  accomondate for different requirements in the local and the docker variant (original also did not have any kind of requirements.txt)
+
+Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 

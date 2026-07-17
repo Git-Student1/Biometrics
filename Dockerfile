@@ -1,6 +1,7 @@
 #https://stackoverflow.com/questions/59681129/setting-specific-python-version-in-docker-file-with-specfic-non-python-base-imag
 
 #Using nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04 + tensorflow (11.67GB) is smaller compared to python:3.13-slim-bookworm + tensorflow[and-cuda] (13.75GB)
+# but using python:3.13-slim-bookworm does not require you to accept any licence agreements
 # -> The real problem here is the size of cuda which apparently cannot really be circumvented by my knowledge
 FROM python:3.13-slim-bookworm
 LABEL authors="maehl"
@@ -42,7 +43,5 @@ COPY application_data ./application_data
 COPY Biometrics.py ./
 COPY FaceRecognitionModel.py ./
 COPY lfw-funneled.tgz ./
-
-
 
 CMD ["python3", "Biometrics.py"]

@@ -9,7 +9,7 @@ For the Installation of the dependencies I largely followed the official guide: 
 see options: ```wsl --list --online```
 install desired version ```wsl --install -d <DistroName>``` (I chose Ubuntu 22.04, this Ubuntu version comes with Python 3.10) 
 
-### Open WSL
+### Open WSL---
 1 option: open powershell and open a new tab and select the chosen Linux subsystem
 
 ### In WSL
@@ -24,8 +24,8 @@ sudo apt install jupyter-core
 python3 -m venv ~/projects/Biometrics/py310_biometrics
 source ~/projects/Biometrics/py310_biometrics/bin/activate
 
-python -m pip install --upgrade pip
-python -m pip install --upgrade pip setuptools wheel ipykernel opencv-python matplotlib
+python3 -m pip install --upgrade pip
+python3 -m pip install --upgrade pip setuptools wheel ipykernel opencv-python matplotlib
 python3 -m pip install tensorflow[and-cuda]
 ```
 
@@ -219,12 +219,18 @@ First try to use default: ```docker context use default```.
 
 ## run docker image 
 
-```
+``` bash
+devices=()
+
+for dev in /dev/video{0..10}; do
+  [ -e "$dev" ] && devices+=(--device="$dev:$dev")
+done
+
 docker run --rm -it --gpus all \
-  --device=/dev/video0:/dev/video0 \
-  -e DISPLAY=$DISPLAY \
-  -e WAYLAND_DISPLAY=$WAYLAND_DISPLAY \
-  -e XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR \
+  "${devices[@]}" \
+  -e DISPLAY="$DISPLAY" \
+  -e WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
+  -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
   -v /mnt/wslg:/mnt/wslg \
   face_recognition
