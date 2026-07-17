@@ -6,6 +6,8 @@
 
 import sys
 
+from tensorflow.python.keras.saving.save import load_model
+
 from FaceRecognitionModel import FaceRecognitionModel
 
 print(sys.executable)
@@ -95,7 +97,7 @@ class FaceRecognision:
 
     def create_image_folders(self):
         if not os.path.isdir(self.POS_PATH):
-            os.makedirs(not os.path.isdir(self.POS_PATH))
+            os.makedirs(self.POS_PATH)
         if not os.path.isdir(self.NEG_PATH):
             os.makedirs(self.NEG_PATH)
         if not os.path.isdir(self.ANC_PATH):
@@ -304,6 +306,7 @@ class FaceRecognision:
         anchors_arr = []
         positive_pairs_arr = []
         for person in self.get_existing_people():
+            print(f"processing images of person {person}")
             anchor_dir = Path(self.person_path_anc(person))
             anchor_files = list(anchor_dir.glob("*.jpg"))
             positive_dir = Path(self.person_path_pos(person))
@@ -599,7 +602,11 @@ class FaceRecognision:
         self.create_image_folders()
 
         face_rec_model = FaceRecognitionModel()
-        load_model = "1"==input("press 1 to load model")
+        if face_rec_model.has_saved_model():
+            load_model = "1"==input("press 1 to load model")
+        else:
+            load_model=False
+            print(f"No models available in {face_rec_model.model_path}")
         if not load_model:
             print("creating new model")
             # # 2. Data

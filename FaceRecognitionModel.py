@@ -240,6 +240,9 @@ class FaceRecognitionModel:
     def create_model_name(self, version):
         return f'siamesemodelv{version}.keras'
 
+    def has_saved_model(self):
+        return Path(self.model_path,'/*.keras').exists()
+
     def load_model(self):
         models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)
         model_list_string = ""
