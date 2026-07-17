@@ -228,6 +228,9 @@ class FaceRecognitionModel:
 
 
     def save_model(self):
+        if not os.path.isdir(self.model_path):
+            os.makedirs(self.model_path)
+
         for i in range(1,100):
             model_path =Path(self.model_path, self.create_model_name(i))
             if not model_path.exists():
