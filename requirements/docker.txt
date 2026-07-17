@@ -1,2 +1,2 @@
 -r base.txt
-tensorflow==2.21.0
+tensorflow[and-cuda]==2.21.0

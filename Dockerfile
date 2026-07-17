@@ -2,13 +2,13 @@
 
 #Using nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04 + tensorflow (11.67GB) is smaller compared to python:3.13-slim-bookworm + tensorflow[and-cuda] (13.75GB)
 # -> The real problem here is the size of cuda which apparently cannot really be circumvented by my knowledge
-FROM nvidia/cuda:12.5.1-cudnn-runtime-ubuntu22.04
-LABEL authors="Musterman"
+FROM python:3.13-slim-bookworm
+LABEL authors="maehl"
 
 #only important when using FROM python<version> + tensorflow[and-cuda]
-#ARG python_version="python3.13"
-#ARG nvidia_path="/usr/local/lib/${python_version}/site-packages/nvidia"
-#ENV LD_LIBRARY_PATH="${nvidia_path}/cublas/lib:${nvidia_path}/cuda_runtime/lib:${nvidia_path}/cudnn/lib:${nvidia_path}/cufft/lib:${nvidia_path}/curand/lib:${nvidia_path}/cusolver/lib:${nvidia_path}/cusparse/lib:${nvidia_path}/nccl/lib:${nvidia_path}/nvjitlink/lib:${LD_LIBRARY_PATH}"
+ARG python_version="python3.13"
+ARG nvidia_path="/usr/local/lib/${python_version}/site-packages/nvidia"
+ENV LD_LIBRARY_PATH="${nvidia_path}/cublas/lib:${nvidia_path}/cuda_runtime/lib:${nvidia_path}/cudnn/lib:${nvidia_path}/cufft/lib:${nvidia_path}/curand/lib:${nvidia_path}/cusolver/lib:${nvidia_path}/cusparse/lib:${nvidia_path}/nccl/lib:${nvidia_path}/nvjitlink/lib:${LD_LIBRARY_PATH}"
 
 # Install the application dependencies
 RUN apt-get update
