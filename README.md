@@ -1,9 +1,20 @@
-TODO: Access to recorded images / export function
-TODO: add other possible camera paths to docker image
+(optional TODO: Access to recorded images / export function) 
+
+TODO: Add description how program works in detail, add visualisation
+
+TODO: Add default places for verification & verification images (halfdone, giving option to user if images exist)
+
+TODO: Add curve visualization for precision with training data and with test data to see when overfitting occurs
+-
+TODO: Add description how identification worked with multiple people. 
+
+TODO: Add how WSL integration worked
+8
+TODO: add references to original paper, add description of model structure8
 
 # System Requirements
-- Linux (Preferred  Ubuntu 22 or 24)
-- Having a camera connected 
+- Linux OS (preferably Ubuntu)
+- Having a camera connected to the device 
 
 
 
@@ -12,12 +23,12 @@ This project was set up using nicknocknacks face verification (https://github.co
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
 
-The program is optimised for computers with an nvidea graphics card but it can also be run without, using the cpu (allthough much lower).
+The program is optimized for computers with an nvidea graphics card but it can also be run without, using the cpu (although much lower).
 
-Depending on the usecases pase positives or false negatives can be worse. In the case of a unlocking a screen you face id false psotives would be worse. The accommondate that example the procrams favors precision over accuracy. 
+Depending on the use-cases false-positives or false-negatives can be worse. In the case of a unlocking a screen you face id false positives would be worse. The accommodate that example the procrams favors precision over accuracy. 
 
 # Running the code
-## Using Docker container
+## As a Docker container
 Pull the container maehl/face_recognition from docker hub. 
 
 Then run this in the CONSOLE to start a docker container.
@@ -38,16 +49,17 @@ docker run --rm -it --gpus all \
   maehl/face_recognition
 ```
 
-## Running code files
+HINT: In case you want to copy the trained model somewhere else you will need to extract it manually, 
+as there is currently no export function provided by the program. 
+In that case it might be better to run the code further below. 
 
-
-
+## As source code
 
 ### Setup Git Repo
-clone git repo to the desired location
+Clone git repo to the desired location.
 
 ### Create venv with dependencies
-Navigate into the Biometrics folder
+Navigate into the -Biometrics folder and run:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
@@ -60,7 +72,9 @@ sudo apt-get install python3-tk
 Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople, or download a similary structured one.
 Extract/Unzip the zip into the Biometrics folder. 
 Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
+
 ![img.png](img.png)
+
 For the mentioned unzipped dataset you can use the following:
 ```bash
 tar -xf lfw-funneled.tgz
@@ -84,21 +98,14 @@ Use model for identification or verification
 - If you want to do identification or verification with a trained model, 
 - prepare a folder called application_data. 
 
-###
-```bash
-python3 -m venv ~/projects/Biometrics/biometrics
-source ~/projects/Biometrics/biometrics/bin/activate
-python3 -m pip install --upgrade pip
 
-pip install -r requirements/local.txt
-```
-
-## create docker image (not required if you already have the image, also requires setup as described in "Running code files")
+## create docker image 
+HINT: not required if you already have the image, also requires setup as described in "Running code files"
 ```bash 
 docker build -t face_recognition .
 ```
 
-# Code differences to @nicknocknack s version
+# Code differences to @nicknocknack's version
 1. The program was changed from jupyter-notebook to a regular python project to enable execution under windows wsl (more about it under ...).
 2. I added versioning of saved models and option to load specific model
 3. As checkpoints where not used I reoved them to heavily reduce the growth of required storage during model training.
