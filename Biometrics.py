@@ -356,7 +356,7 @@ class FaceRecognision:
 
     def preprocess_training_data(self):
         # ## 3.1 Get Image Directories
-        negative = tf.data.Dataset.list_files(self.NEG_PATH + '/*.jpg')
+        negative = tf.data.Dataset.list_files(self.NEG_PATH + '/*/*.jpg')
         if input("training-> 1: take only 500 negatives"):
             negative = negative.take(500)
         print(len(negative))
