@@ -82,9 +82,12 @@ In WSL check : ```ls -l /dev/video*```
 No directory -> reason it cannot find camera
 
 ### check if camera is available in WSL: 
-run ```lsusb``` 
-if you do not see it: follow guide: https://devblogs.microsoft.com/commandline/connecting-usb-devices-to-wsl/?utm_source=chatgpt.com
-and install usbipd  using``` winget install --interactive --exact dorssel.usbipd-win```
+in _wsl_ console run ```lsusb``` 
+
+if you do not see it: follow this guide: https://devblogs.microsoft.com/commandline/connecting-usb-devices-to-wsl/?utm_source=chatgpt.com
+In the _powershell_ console: 
+- install usbipd using``` winget install --interactive --exact dorssel.usbipd-win```
+- Afterwards you can find the busid of the camera using ```usbipd list``` and attach the camera to wsl using ```usbipd attach --wsl --busid <busid>```
 
 
 ### Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but used)
@@ -106,7 +109,7 @@ cp Microsoft/config-wsl .config
 ```
 Now we want to make the kernel allow the use easy use of USB Kamreas
 ### change config: 
-Goal: 
+**Goal:** 
 
 config edditable by "make menuconfig" should have this: 
 Device Drivers
@@ -115,7 +118,7 @@ Device Drivers
       Media USB Adapters
         USB Video Class (UVC) <- this should have a star (=means built-in ->  makes camera usage easier) 
 
-Process: 
+**Process:** 
 ```bash
 scripts/config --enable USB_SUPPORT
 scripts/config --enable USB_COMMON
@@ -163,7 +166,7 @@ usbipd list
 ```
 ```powershell
 usbipd bind --busid <BUSID>
-usbipd attach --wsl --distribution Ubuntu-22.04 --busid <BUSID>
+usbipd attach --wsl  --busid <BUSID>
 ```
 
 3. in wsl (check if wsl-kernel is used and accepted)
@@ -208,7 +211,7 @@ now steps to create venv again
 # Docker
 ## Problems
 When docker is crashing after installing new wsl kernel, make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
-In the wsl deistibution check ```docker context ls```.
+In the wsl distribution check ```docker context ls```.
 First try to use default: ```docker context use default```.
 
 

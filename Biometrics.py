@@ -56,10 +56,6 @@ class FaceRecognision:
     lfw_folder_name = "lfw_funneled"
 
 
-    DEFAULT_VERIFICATION_FOLDER = os.path.join('application_data','verification_images')
-    DEFAULT_IDENTIFICATION_FOLDER = os.path.join('application_data','identification_images')
-
-
     img_postproc_width = 100
     img_postproc_height = 100
     img_preproc_shape = (img_postproc_height, img_postproc_width, 3)
