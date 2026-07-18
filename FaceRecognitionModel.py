@@ -102,6 +102,11 @@ class FaceRecognitionModel:
         checkpoint_dir = './training_checkpoints'
         checkpoint_prefix = os.path.join(checkpoint_dir, 'ckpt')
         checkpoint = tf.train.Checkpoint(opt=opt, siamese_model=self.siamese_model)
+        def setup_checkpoint_folder():
+            checkpoint_dir_as_path = Path(checkpoint_dir)
+            if not checkpoint_dir_as_path.exists():
+                checkpoint_dir_as_path.mkdir(parents=True)
+
         def remove_checkpoints():
             for item in Path(checkpoint_dir).iterdir():
                 if item.is_file():
@@ -160,11 +165,12 @@ class FaceRecognitionModel:
             last_recall = 0
             checkpoint_patience =3
             checkpoint_without_improvement =0
+            setup_checkpoint_folder()
             for epoch in range(1, EPOCHS + 1):
                 print('\n Epoch {}/{}'.format(epoch, EPOCHS))
                 progbar = tf.keras.utils.Progbar(len(data))
 
-                # Creating a metric object
+                # Creating metric objects
                 r = Recall()
                 p = Precision()
                 loss = tf.keras.metrics.Mean()
@@ -193,7 +199,8 @@ class FaceRecognitionModel:
                     # when there is no improvement over specific time stop training -> only leads to more overfitting
                     else:
                         checkpoint_without_improvement+=1
-                        if  checkpoint_without_improvement == checkpoint_patience:
+                        if  checkpoint_without_improvement == checkpoint_patience and best_precision>0.9:
+                            print("Stopping training early at epoch {} as there where no further improvements".format(epoch))
                             break
             # load last checkpoint if it is better than current model
             final_precision, final_recall = self.__evaluate_model_precision(test_data)

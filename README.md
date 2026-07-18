@@ -27,7 +27,9 @@ The code lets you train a face-recognition model and use it for verification and
 
 The program is optimized for computers with an nvidea graphics card but it can also be run without, using the cpu (although much lower).
 
-Depending on the use-cases false-positives or false-negatives can be worse. In the case of a unlocking a screen you face id false positives would be worse. The accommodate that example the procrams favors precision over accuracy. 
+Depending on the use-cases false-positives or false-negatives can be worse. In the case of a unlocking a screen you face id false positives would be worse. The accommodate that example the programs favors precision over accuracy. 
+
+This program is also much less linear compared to the original version as many user interactions where added (for example loading images from specific folders), making the program much more dynamic and more user-friendly.
 
 # Running the code
 ## As a Docker container

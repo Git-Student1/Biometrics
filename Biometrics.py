@@ -166,12 +166,12 @@ class FaceRecognision:
 
     def take_images_pos_anc(self, cap, person):
         # collect positive and anchor images
-        print("a:take anchor image, p:take positive image, q:end image collection")
+        key_hints ="a:take anchor image, p:take positive image, q:end image collection"
         options={
             "a": lambda frame: self.__save_image_uuid(self.person_path_anc(person), frame),
             "p": lambda frame: self.__save_image_uuid(self.person_path_pos(person), frame)
         }
-        self.__camera_user_interaction('Image Collection', options, cap)
+        self.__camera_user_interaction('Image Collection', options, cap, key_hints)
 
 
     # Establish a connection to the webcam
@@ -588,6 +588,7 @@ class FaceRecognision:
         cv2.imwrite(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name), frame)
 
     def __do_identification(self, siamese_model, input_img_name, frame):
+        # ask user where to look for reference images
         while self.identification_folder is None:
             user_input = input(
                 "1: use added people, 2: choose custom folder (should only contain images of one person in 250x250 format")
@@ -605,14 +606,13 @@ class FaceRecognision:
         # Run identification
         person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
                                           self.verification_identification_threshold, input_img_name)
-        print(person)
         print(all_result_params)
+        print(person)
+
 
     def __do_verification(self, siamese_model, input_img_name, frame):
-
+        # ask user where to look for reference images
         while self.verification_folder is None:
-
-
             user_input=input("1: select person, 2: choose custom folder (should only contain images of one person in 250x250 format")
             match user_input:
                 case "1":
@@ -635,12 +635,16 @@ class FaceRecognision:
     def verification_identification_process(self, siamese_model):
         input_img_name = "input_image.jpg"
         user_input = None
+        # find camera
         cap = self.findCap()
+        # ask user what to do: do verification or identification, take some new images for reference, exit
         while user_input!= "e":
             user_input = input("e:exit,  v:start verification/identification,  t: take new images for later verification/ identification comparison")
             match user_input:
+                #exit
                 case "e":
                     return
+                # do verification and identification
                 case "v":
                     self.verification_folder = None
                     self.identification_folder = None
@@ -652,6 +656,7 @@ class FaceRecognision:
                         "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame)
                     }
                     self.__camera_user_interaction("Verification/Identification", options, cap, key_hints)
+                #add images for later reference during identification or verification
                 case "t":
                     key_hints ="a: add new images , q:stop"
                     person = self.choose_person(for_training=False)
@@ -659,45 +664,45 @@ class FaceRecognision:
                         "a": lambda frame: self.__save_image_uuid(self.person_path_ver_ident(person), frame),
                     }
                     self.__camera_user_interaction('Image Collection', options, cap, key_hints)
-        # Release the webcam
+        # Release the webcam. Only after we are done with it. Promotes reuse of same object.
         cap.release()
 
 
     def __camera_user_interaction(self, text:str, options:dict, cap=None, key_hints:str=None):
-
         if cap is None:
             cap = self.findCap()
 
         if cap is None:
             raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
-        # discard the beginning
+
+        #Discard the beginning, as there will be a lot of error messages will be given into the console in some linux environments during that.
+        #Without triggering it early the key_hints would not be visible/findable into the console
         cv2.waitKey(10)
         ret, frame = cap.read()
         frame = frame[120:120 + 250, 200:200 + 250, :]
         cv2.imshow(text, frame)
 
+        # print into console what keys the user can press and what happens them
         if key_hints :
             print(key_hints)
 
         while cap.isOpened():
-
             ret, frame = cap.read()
             frame = frame[120:120 + 250, 200:200 + 250, :]
-
+            # show can to user
             cv2.imshow(text, frame)
+            #wait for key
             key_val = cv2.waitKey(10) & 0XFF
-
             # execute process for related key if one was pressed
             for key, process in options.items():
                 if key_val == ord(key):
                     process(frame)
 
-            # break gracefully
+            #break gracefully
             if key_val == ord('q'):
                 break
         # Close the image show frame
         cv2.destroyAllWindows()
-
 
     def start(self):
         # 1.2 Prevent GPU overexertion
@@ -705,7 +710,7 @@ class FaceRecognision:
 
         # 1.3 Manually check dependencies and devices
         #self.print_training_device()
-        self.print_system_info()
+        #self.print_system_info()
 
         # ## 1.4 Create Folder Structure
         self.create_image_folders()
