@@ -336,10 +336,13 @@ class FaceRecognision:
                         #self.ask_clear_images()
                         person = self.choose_person()
                         self.take_images_pos_anc(cap, person)
+                        # Release camera
+                        cap.release()
                         ask_choice = False
                 case "3":
                     if has_pre_taken_images:
                         ask_choice = False
+
 
     def test_images(self, anchor, positive):
         dir_test = anchor.as_numpy_iterator()
@@ -591,11 +594,11 @@ class FaceRecognision:
             match user_input:
                 case "1":
                     if len(self.get_existing_people_paths_ver_ident()) >=2:
-                        self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
+                        self.identification_folder = self.VER_IDENT_PATH
                     else:
                         print("You need at lest 2 people for identification. Ad them first.")
                 case "2":
-                    self.verification_folder = self.choose_folder(
+                    self.identification_folder  = self.choose_folder(
                 "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
         # Save input image to application_data/input_image folder
         self.__write_captured_ver_ident_image(input_img_name, frame)
@@ -656,7 +659,8 @@ class FaceRecognision:
                         "a": lambda frame: self.__save_image_uuid(self.person_path_ver_ident(person), frame),
                     }
                     self.__camera_user_interaction('Image Collection', options, cap, key_hints)
-
+        # Release the webcam
+        cap.release()
 
 
     def __camera_user_interaction(self, text:str, options:dict, cap=None, key_hints:str=None):
@@ -691,8 +695,6 @@ class FaceRecognision:
             # break gracefully
             if key_val == ord('q'):
                 break
-        # Release the webcam
-        cap.release()
         # Close the image show frame
         cv2.destroyAllWindows()
 
