@@ -222,19 +222,22 @@ class FaceRecognision:
         return [p.split("/")[len(p.split("/")) - 1] for p in paths]
 
 
-    def choose_person(self, for_training=True):
+    def choose_person(self, for_training=True, allow_adding=True):
         person: str = None
         while person is None:
             # compile possible choices of adding person and choosing exsting people
             people = self.get_existing_people(for_training)
-            person_list_string = "0: add new person\n"
+            if allow_adding:
+                person_list_string = "0: add new person\n"
+            else:
+                person_list_string=""
             person_map = dict()
             for i, person in enumerate(people, start=1):
                 person_list_string += f"{i}: {person}\n"
                 person_map.update({i: person})
             person_index = input(person_list_string)
             # for choice: add new person
-            if person_index == "0":
+            if person_index == "0" and allow_adding:
                 if for_training:
                     person = self.add_person_for_training()
                 else :
@@ -595,8 +598,14 @@ class FaceRecognision:
 
     def __do_verification(self, siamese_model, input_img_name, frame):
         while self.verification_folder is None:
-            self.verification_folder = self.choose_folder(
-                "VerificationFolder: Choose a folder with images of that person")
+            user_input=input("1: select person, 2: choose custom folder (should only contain images of one person in 250x250 format")
+            match user_input:
+                case "1":
+                    self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
+
+                case "2":
+                    self.verification_folder = self.choose_folder(
+                    "VerificationFolder: Choose a folder with images of that person")
 
         # Save input image to application_data/input_image folder
         self.__write_captured_ver_ident_image(input_img_name, frame)
@@ -616,8 +625,10 @@ class FaceRecognision:
                 case "e":
                     return
                 case "v":
+                    self.verification_folder = None
+                    self.identification_folder = None
 
-                    key_hints ="i: run validation, v:run verification, q:stop\n "
+                    key_hints ="i: run identification, v:run verification, q:stop\n "
                     print("You need to select origin folders for identification classes or verification images depending on your choice")
                     options={
                         "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame),
@@ -641,12 +652,17 @@ class FaceRecognision:
 
         if cap is None:
             raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
+        # discard the beginning
+        cv2.waitKey(10)
+        ret, frame = cap.read()
+        frame = frame[120:120 + 250, 200:200 + 250, :]
+        cv2.imshow(text, frame)
+
         if key_hints :
             print(key_hints)
 
         while cap.isOpened():
 
-            print(threading.current_thread().name)
             ret, frame = cap.read()
             frame = frame[120:120 + 250, 200:200 + 250, :]
 

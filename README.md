@@ -88,6 +88,8 @@ tar -xf lfw-funneled.tgz
 ```bash
 python3 Biometrics.py
 ```
+HINT: If you see an iamge like that during verification or identification, ignore it, it will disappear on its own, when the program is ready.
+![img.png](img.png)
 
 ## How the program works
 
@@ -98,7 +100,7 @@ Process the images
 Crete model
 Use model for identification or verification
 - If you want to do identification or verification with a trained model, 
-- prepare a folder called application_data. 
+- prepare a folder called application_data.during verification or identification 
 
 
 ## create docker image 
