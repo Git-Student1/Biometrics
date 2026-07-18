@@ -162,7 +162,7 @@ class FaceRecognitionModel:
             best_epoch = 0
             best_precision = 0
             best_checkpoint = None
-            last_recall = 0
+            last_checkpoint_recall = 0
             checkpoint_patience =3
             checkpoint_without_improvement =0
             setup_checkpoint_folder()
@@ -189,7 +189,8 @@ class FaceRecognitionModel:
                 if epoch % 2 == 0:
                     precision, recall =  self.__evaluate_model_precision(test_data)
                     # prefer precision but also take recall into account
-                    if best_precision < precision or (best_precision== precision and last_recall<recall):
+                    if best_precision < precision or (best_precision== precision and last_checkpoint_recall<recall):
+                        last_checkpoint_recall = recall
                         best_precision = precision
                         best_epoch = epoch
                         remove_checkpoints()
@@ -204,7 +205,7 @@ class FaceRecognitionModel:
                             break
             # load last checkpoint if it is better than current model
             final_precision, final_recall = self.__evaluate_model_precision(test_data)
-            if best_precision > final_precision or ( best_precision== final_precision and last_recall>=final_recall):
+            if best_precision > final_precision or ( best_precision== final_precision and last_checkpoint_recall>=final_recall):
                 print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
                 load_checkpoint_as_model()
 
