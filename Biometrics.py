@@ -586,7 +586,16 @@ class FaceRecognision:
 
     def __do_identification(self, siamese_model, input_img_name, frame):
         while self.identification_folder is None:
-            self.identification_folder = self.choose_folder(
+            user_input = input(
+                "1: use added people, 2: choose custom folder (should only contain images of one person in 250x250 format")
+            match user_input:
+                case "1":
+                    if len(self.get_existing_people_paths_ver_ident()) >=2:
+                        self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
+                    else:
+                        print("You need at lest 2 people for identification. Ad them first.")
+                case "2":
+                    self.verification_folder = self.choose_folder(
                 "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
         # Save input image to application_data/input_image folder
         self.__write_captured_ver_ident_image(input_img_name, frame)
@@ -597,12 +606,17 @@ class FaceRecognision:
         print(all_result_params)
 
     def __do_verification(self, siamese_model, input_img_name, frame):
+
         while self.verification_folder is None:
+
+
             user_input=input("1: select person, 2: choose custom folder (should only contain images of one person in 250x250 format")
             match user_input:
                 case "1":
-                    self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
-
+                    if len(self.get_existing_people_paths_ver_ident())!=0:
+                        self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
+                    else:
+                        print("No people to select from, add them first.")
                 case "2":
                     self.verification_folder = self.choose_folder(
                     "VerificationFolder: Choose a folder with images of that person")
