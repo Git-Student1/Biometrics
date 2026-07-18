@@ -1,16 +1,18 @@
 (optional TODO: Access to recorded images / export function) 
 
+TODO: Add description how identification worked with multiple people. 
+
+TODO: Add how WSL integration worked
+
+TODO: add references to original paper, add description of model structure
+
 TODO: Add description how program works in detail, add visualisation
 
 TODO: Add default places for verification & verification images (halfdone, giving option to user if images exist)
 
 TODO: Add curve visualization for precision with training data and with test data to see when overfitting occurs
--
-TODO: Add description how identification worked with multiple people. 
 
-TODO: Add how WSL integration worked
-8
-TODO: add references to original paper, add description of model structure8
+TODO: add code from slides for cam resize
 
 # System Requirements
 - Linux OS (preferably Ubuntu)

@@ -233,7 +233,7 @@ class FaceRecognitionModel:
             tp.update_state(y_true, y_pred)
 
         print("Recall:", r.result().numpy(), "Precision:", p.result().numpy())
-        print("CategoricalAccuracy:", ca.result())
+        print("CategoricalAccuracy:", ca.result().numpy())
         print("FalseNegatives:", fn.result().numpy(), " FalsePositives:", fp.result().numpy())
         print("TrueNegatives:", tn.result().numpy(), " TruePositives:", tp.result().numpy())
         return p.result().numpy()
