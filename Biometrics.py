@@ -5,7 +5,9 @@
 
 
 import sys
+import threading
 
+from tensorflow.python.data.experimental.ops.testing import sleep
 from tensorflow.python.keras.saving.save import load_model
 
 from FaceRecognitionModel import FaceRecognitionModel
@@ -41,6 +43,8 @@ class FaceRecognision:
     POS_PATH = os.path.join('data', 'positive')
     NEG_PATH = os.path.join('data', 'negative')
     ANC_PATH = os.path.join('data', 'anchor')
+
+    VER_IDENT_PATH = os.path.join('data', 'people')
 
     POS_EXAMPLE_PATH = os.path.join('data', 'positive_example')
     ANC_EXAMPLE_PATH = os.path.join('data', 'anchor_example')
@@ -160,7 +164,7 @@ class FaceRecognision:
         # Write out anchor image
         cv2.imwrite(imgname, frame)
 
-    def takeImages1(self, cap, person):
+    def take_images_pos_anc(self, cap, person):
         # collect positive and anchor images
         print("a:take anchor image, p:take positive image, q:end image collection")
         options={
@@ -199,39 +203,72 @@ class FaceRecognision:
         path = Path(f"{self.POS_PATH}")
         return  self.directories_in_path(path)
 
+    def get_existing_people_paths_ver_ident(self):
+        path = Path(f"{self.VER_IDENT_PATH}")
+        if not path.exists():
+            path.mkdir(parents=True)
+        return  self.directories_in_path(path)
+
+
+
     def directories_in_path(self, path):
         return sorted([str(p) for p in path.iterdir() if p.is_dir()])
 
-    def get_existing_people(self):
-        return [p.split("/")[len(p.split("/")) - 1] for p in self.get_existing_people_paths_pos()]
+    def get_existing_people(self, for_training=True):
+        if for_training:
+            paths = self.get_existing_people_paths_pos()
+        else:
+            paths = self.get_existing_people_paths_ver_ident()
+        return [p.split("/")[len(p.split("/")) - 1] for p in paths]
 
 
-    def chose_person(self):
-        people = self.get_existing_people()
-        person_list_string = "0: add new person\n"
-        person_map = dict()
-        for i, person in enumerate(people, start=1):
-            person_list_string += f"{i}: {person}\n"
-            person_map.update({i: person})
-        person_index = input(person_list_string)
-        if person_index == "0":
-            return self.add_person()
-        try:
+    def choose_person(self, for_training=True):
+        person: str = None
+        while person is None:
+            # compile possible choices of adding person and choosing exsting people
+            people = self.get_existing_people(for_training)
+            person_list_string = "0: add new person\n"
+            person_map = dict()
+            for i, person in enumerate(people, start=1):
+                person_list_string += f"{i}: {person}\n"
+                person_map.update({i: person})
+            person_index = input(person_list_string)
+            # for choice: add new person
+            if person_index == "0":
+                if for_training:
+                    person = self.add_person_for_training()
+                else :
+                    person =self.add_person_for_ver_ident()
+            # for choice: select specific person
+            else:
+                try:
+                    person_path = person_map.get(int(person_index))
+                    person = person_path
+                except:
+                    print("Invalid input.")
+        return person
 
-            person_path = person_map.get(int(person_index))
-            return person_path
-        except:
-            print("Invalid input.")
-            return None
 
 
     def person_path_pos(self, person):
         return f"{self.POS_PATH}/{person}"
 
+    def person_path_ver_ident(self, person):
+        return f"{self.VER_IDENT_PATH}/{person}"
+
     def person_path_anc(self, person):
         return f"{self.ANC_PATH}/{person}"
 
-    def add_person(self):
+
+    def add_person_for_ver_ident(self):
+        name = input("Input the name or id of the person you want to add: ")
+        folder = self.person_path_ver_ident(name)
+        path = Path(folder)
+        if not path.exists():
+            path.mkdir(parents=True)
+        return name
+
+    def add_person_for_training(self):
         name = input("Input the name or id of the person you want to add: ")
         pos_path = self.person_path_pos(name)
         anc_path = self.person_path_anc(name)
@@ -266,15 +303,14 @@ class FaceRecognision:
         cap = self.findCap()
         camere_found = cap != None
 
-        options = [("1", "Use example images"), ("2", "Browse explorer"), ("3", "Take new images")]
+        options = [("1", "Browse explorer"), ("2", "Take new images")]
         if not camere_found:
             print("No camera found. Excluding option to take new images.")
             options.pop()
 
         has_pre_taken_images = self.__contains_previously_taken_images()
         if has_pre_taken_images:
-            options.append(("4", "Continue with previously taken images"))
-
+            options.append(("3", "Continue with previously taken images"))
 
 
         ask_choice = True
@@ -284,11 +320,6 @@ class FaceRecognision:
             choice = input(display_text)
             match choice:
                 case "1":
-                    print("Loading example images")
-                    self.POS_PATH = self.POS_EXAMPLE_PATH
-                    self.ANC_PATH = self.ANC_EXAMPLE_PATH
-                    ask_choice = False
-                case "2":
                     print("HINT: Images will not be saved in this program")
                     print("select positive images folder")
                     self.POS_PATH = filedialog.askdirectory()
@@ -297,19 +328,15 @@ class FaceRecognision:
                     if self.POS_PATH != () and self.ANC_PATH != ():
                         ask_choice = False
                         print(self.POS_PATH)
-                case "3":
+                case "2":
                     if camere_found:
                         #self.ask_clear_images()
-                        person:str = None
-                        while person is None:
-                            person = self.chose_person()
-                        self.takeImages1(cap, person)
+                        person = self.choose_person()
+                        self.take_images_pos_anc(cap, person)
                         ask_choice = False
-                case "4":
+                case "3":
                     if has_pre_taken_images:
                         ask_choice = False
-
-
 
     def test_images(self, anchor, positive):
         dir_test = anchor.as_numpy_iterator()
@@ -413,7 +440,7 @@ class FaceRecognision:
         # why: shuffle only happens in that range and we have first pos, then neg images
         # not full length: incredibly uneven distribution of pos and neg images in train/test split
         # -> would strongly disrupt training
-        preprocessed_image_pairs = preprocessed_image_pairs.shuffle(buffer_size=len(preprocessed_image_pairs))
+        preprocessed_image_pairs = preprocessed_image_pairs.shuffle(buffer_size=len(preprocessed_image_pairs), reshuffle_each_iteration=False)
 
         # Prefetch: We want that so that the **GPU** is **always under full load**. During forward-/backpropagation, we want CPU to process the next batch of data so that it is immediately ready for GPU without break.
         prefetch_size = 8
@@ -558,7 +585,9 @@ class FaceRecognision:
         while self.identification_folder is None:
             self.identification_folder = self.choose_folder(
                 "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
+        # Save input image to application_data/input_image folder
         self.__write_captured_ver_ident_image(input_img_name, frame)
+        # Run identification
         person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
                                           self.verification_identification_threshold, input_img_name)
         print(person)
@@ -579,23 +608,45 @@ class FaceRecognision:
 
     def verification_identification_process(self, siamese_model):
         input_img_name = "input_image.jpg"
-        print("i: run validation, v:run verification, q:stop")
-        print("You need to select origin folders for identification classes or verification images depending on your choice")
-        options={
-            "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame),
-            "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame)
-        }
-        self.__camera_user_interaction("Verification/Identification", options)
+        user_input = None
+        cap = self.findCap()
+        while user_input!= "e":
+            user_input = input("e:exit,  v:start verification/identification,  t: take new images for later verification/ identification comparison")
+            match user_input:
+                case "e":
+                    return
+                case "v":
+
+                    key_hints ="i: run validation, v:run verification, q:stop\n "
+                    print("You need to select origin folders for identification classes or verification images depending on your choice")
+                    options={
+                        "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame),
+                        "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame)
+                    }
+                    self.__camera_user_interaction("Verification/Identification", options, cap, key_hints)
+                case "t":
+                    key_hints ="a: add new images , q:stop"
+                    person = self.choose_person(for_training=False)
+                    options = {
+                        "a": lambda frame: self.__save_image_uuid(self.person_path_ver_ident(person), frame),
+                    }
+                    self.__camera_user_interaction('Image Collection', options, cap, key_hints)
 
 
-    def __camera_user_interaction(self, text:str, options:dict, cap=None):
+
+    def __camera_user_interaction(self, text:str, options:dict, cap=None, key_hints:str=None):
+
         if cap is None:
             cap = self.findCap()
 
         if cap is None:
             raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
+        if key_hints :
+            print(key_hints)
+
         while cap.isOpened():
 
+            print(threading.current_thread().name)
             ret, frame = cap.read()
             frame = frame[120:120 + 250, 200:200 + 250, :]
 

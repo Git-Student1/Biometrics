@@ -1,7 +1,7 @@
 # Import tensorflow dependencies - Functional API
 
 from tensorflow.keras.models import Model
-from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten
+from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten, Dropout
 import tensorflow as tf
 import os
 from pathlib import Path
@@ -35,7 +35,8 @@ class FaceRecognitionModel:
             # Final embedding block
             c4 = Conv2D(256, (4, 4), activation='relu')(m3)
             f1 = Flatten()(c4)
-            d1 = Dense(4096, activation='sigmoid')(f1)
+            dout1 = Dropout(0.3)(f1)
+            d1 = Dense(4096, activation='sigmoid')(dout1)
 
             return Model(inputs=[inp], outputs=[d1], name='embedding')
 
@@ -99,7 +100,6 @@ class FaceRecognitionModel:
         # In[34]:
 
         checkpoint_dir = './training_checkpoints'
-        checkpoint_path = tf.train.latest_checkpoint(checkpoint_dir)
         checkpoint_prefix = os.path.join(checkpoint_dir, 'ckpt')
         checkpoint = tf.train.Checkpoint(opt=opt, siamese_model=self.siamese_model)
         def remove_checkpoints():
@@ -108,6 +108,7 @@ class FaceRecognitionModel:
                     item.unlink()
 
         def load_checkpoint_as_model():
+            checkpoint_path = tf.train.latest_checkpoint(checkpoint_dir)
             checkpoint.restore(checkpoint_path).expect_partial()
 
 
@@ -153,8 +154,12 @@ class FaceRecognitionModel:
 
         def train(data, EPOCHS):
             # Loop through epochs
+            best_epoch = 0
             best_precision = 0
             best_checkpoint = None
+            last_recall = 0
+            checkpoint_patience =3
+            checkpoint_without_improvement =0
             for epoch in range(1, EPOCHS + 1):
                 print('\n Epoch {}/{}'.format(epoch, EPOCHS))
                 progbar = tf.keras.utils.Progbar(len(data))
@@ -175,16 +180,25 @@ class FaceRecognitionModel:
                 print(loss.numpy(), r.result().numpy(), p.result().numpy())
 
                 # Save checkpoints
-                if epoch % 10 == 0:
-                    precision =  self.__evaluate_model_precision(test_data)
-                    if best_precision < precision:
+                if epoch % 2 == 0:
+                    precision, recall =  self.__evaluate_model_precision(test_data)
+                    # prefer precision but also take recall into account
+                    if best_precision < precision or (best_precision== precision and last_recall<recall):
                         best_precision = precision
+                        best_epoch = epoch
                         remove_checkpoints()
                         checkpoint.save(file_prefix=checkpoint_prefix)
                         print("-- saving checkpoint --")
-            final_precision = self.__evaluate_model_precision(test_data)
-            if best_precision > final_precision:
-                print("-- Last checkpoint was better than final model. Loading last checkpoint --")
+                        checkpoint_without_improvement=0
+                    # when there is no improvement over specific time stop training -> only leads to more overfitting
+                    else:
+                        checkpoint_without_improvement+=1
+                        if  checkpoint_without_improvement == checkpoint_patience:
+                            break
+            # load last checkpoint if it is better than current model
+            final_precision, final_recall = self.__evaluate_model_precision(test_data)
+            if best_precision > final_precision or ( best_precision== final_precision and last_recall>=final_recall):
+                print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
                 load_checkpoint_as_model()
 
 
@@ -236,7 +250,7 @@ class FaceRecognitionModel:
         print("CategoricalAccuracy:", ca.result().numpy())
         print("FalseNegatives:", fn.result().numpy(), " FalsePositives:", fp.result().numpy())
         print("TrueNegatives:", tn.result().numpy(), " TruePositives:", tp.result().numpy())
-        return p.result().numpy()
+        return p.result().numpy(),r.result().numpy()
 
 
 
