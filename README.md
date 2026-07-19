@@ -509,13 +509,12 @@ TrueNegatives: 4666.0  TruePositives: 0.0
 ### Verification and identification (using model siamesemodelv7.keras)
 Testing under new setting/background with 3 different people:
 
-Identification Person 1: 1/3 correct, 2/3 None
-Verification Person 1: 3/3 correct with person, 3/3 correctly identified as not the person
-Identification Person 2: 1/3 correct, 2/3 None
-Verrification Person 2: 2/3 correct with person, 3/3 correctly identified as not the person
-
-Identification Person 3:  3/3 false
-Verrification Person 3: 3/3 correct with person, 3/3 correctly identified as not the person
+- Identification Person 1: 1/3 correct, 2/3 None
+- Verification Person 1: 3/3 correct with person, 3/3 correctly identified as not the person
+- Identification Person 2: 1/3 correct, 2/3 None
+- Verrification Person 2: 2/3 correct with person, 3/3 correctly identified as not the person
+- Identification Person 3:  3/3 false
+- Verrification Person 3: 3/3 correct with person, 3/3 correctly identified as not the person
 
 **Summary:**
 
