@@ -404,7 +404,7 @@ If a checkpoint performs better than the final model according to the selected e
 - The camera is unavailable or cannot be accessed.
 - The user enters invalid input while selecting models or other interaction options.
 - Required files, folders, or resources are unavailable.
-1. Added dropout layers to the model to help reduce overfitting, based on a suggestion from Igor.
+5. Added dropout layers to the model to help reduce overfitting, based on a suggestion from Igor.
 1. Adjusted convolutional-layer parameters to match the intended architecture and improve training efficiency, based on a suggestion from Justin.
    
 
