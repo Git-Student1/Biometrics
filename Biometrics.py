@@ -409,7 +409,6 @@ class FaceRecognision:
         all_negative_pairs = tf.data.Dataset.zip(
             (anchor_rep, negative, tf.data.Dataset.from_tensor_slices(tf.zeros(len(anchor_rep)))))
 
-        labeled_image_pairs = all_positive_pairs.concatenate(all_negative_pairs)
         preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
         preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
 

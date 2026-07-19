@@ -124,9 +124,11 @@ HINT: If you see an iamge like that during verification or identification, ignor
 
 ## How the program works
 Simple activity diagram:
+
 ![img_2.png](img_2.png)
 
 More detailed activity diagram:
+
 ![img_3.png](img_3.png)
 
 **Usage Hints:**
@@ -143,8 +145,9 @@ Crete model
 Use model for identification or verification
 - If you want to do identification or verification with a trained model,
 - either add images using the applications (look at command line)
-- or for verification (select folder with images in250x250 format)
-- and for identification (select folder with subfolders containing images in 250x250 format)
+- or for verification (select folder with images preferably in 250x250 format)
+- and for identification (select folder with subfolders containing images preferably in 250x250 format)
+- you can also try images with other formats but it might not work as intended
 - 
 
 ## Create docker image 
@@ -161,15 +164,46 @@ The code consists of two files:
 
 # Architecture
 I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
+**Dimensions or the embedding layer** (the CNN part of the model):
+
+| Layer | Input Size                                                                                           | Filters | Kernel | Maxpooling                | Activation Function |
+|-------|------------------------------------------------------------------------------------------------------|---------|--------|---------------------------|---------------------|
+| 1     | 100x100. Reshaped from 250x250 to adhere to the paper.                                               | 64      | 10x10  | Yes, Stride of 2 per axis | ReLU                |
+| 2     | 64 channels of 46x46                                                                                 | 128     | 7x7    | Yes, Stride of 2 per axis | ReLU                |
+| 3     | 128 channels of 20x20                                                                                | 128     | 4x4    | Yes, Stride of 2 per axis | ReLU                |
+| 4     | 128 channels of 9x9                                                                                  | 256     | 4x4    | No                        | ReLU                |
+| 5     | Flattening Layer                                                                                     | -       | -      | No                        | -                   |
+| 6     | Dropout Layer with a dropout rate of 0.3                                                             | -       | -      | No                        | -                   |
+| 7     | 4096x1 Fully connected feature layer with drop-out rate of 0.4 (Fraction of the input units to drop) | -       | -      | No                        | Sigmoid             |
+The ReLu activation function is used as it a very cost efficient activation function reducing the training time to a minimum. 
+Total params: 38,960,448 (148.62 MB)
+Trainable params: 38,960,448 (148.62 MB)
+Non-trainable params: 0 (0.00 B)
+
+**Dimensions of the entire model:**
+
+| Layer (type)                  | Output Shape              |         Param # | Connected to             |
+|-------------------------------|---------------------------|-----------------|--------------------------|
+| input_img (InputLayer)        | (None, 100, 100, 3)       |               0 | -                        |
+| embedding (Functional)        | (None, 4096)              |      38,960,448 | input_img[0][0]          |
+| l1_dist (L1Dist)              | (1, None, 4096)           |               0 | embedding[0][0]          |
+| dense_1 (Dense)               | (1, None, 1)              |           4,097 | l1_dist[0][0]            |
+ Total params: 38,964,545 (148.64 MB)
+ Trainable params: 38,964,545 (148.64 MB)
+ Non-trainable params: 0 (0.00 B)
+
+
 
 # Stopping Criteria
-To prevent overfitting I added early-stopping by evaluating the model every 3 epochs using the test dataset and the precision and recall metric and stops if there was no improvement 3 times in a row. Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occours.
+To prevent overfitting I added early-stopping by evaluating the model every 3 epochs using the test dataset and the precision and recall metric and stops if there was no improvement 3 times in a row. 
+Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occours.
 
 # Full Experimental Setup
 - Batch sizes - 16
 - Epochs - 50  (A number that is too big does not matter because of early-stopping.)
 - Stopping criteria - 9 epochs without improvement.
-- Learning rate: 0.0005
+- Optimiser: ADAM
+- Learning rate -  0.0001
 
 # Experimental Results
 
@@ -201,7 +235,8 @@ This program is also much less linear compared to the original version as many u
 Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 
 
 # Running on Windows (using WSL)
-The main issue concerning the use of tensorflow on a windows operating system is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. To circumvent that, I used Windows WSL2 (´Linux subsystem in windows) as it supports the newest tensorflow version. 
+The main issue concerning the use of tensorflow on a windows operating system is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. 
+To circumvent that, I used Windows WSL2 (´Linux subsystem in windows) as it supports the newest tensorflow version. 
 As GPU usage can speed up model training by a major degree this guide explains the entire process of setting the project up in windows WSL. 
 
 This process was very difficult and time intensive to set up. Even this documentation proceed at your own (time-)risk. This guide should make it much more manageable though.
@@ -269,19 +304,11 @@ Now we want to make the kernel allow the use easy use of USB Kamreas
 
 You can see the config like this:  ```make menuconfig```
 In same folder you can use "make menuconfig" to view the config.
-(Don't manually change anything as that might take far too long, we will do that quicker with code commands in a second)
+(Don't manually change anything, as that might take far too long. We will do that quicker with code commands in a second.)
 
 We need the config to have:
 
- Device Drivers
-
-    Multimedia support
-    
-      Media drivers
-
-        Media USB Adapters
-
-           USB Video Class (UVC) **<- this should have a star (meaning built-in ->  makes camera usage easier)** 
+Device Drivers → Multimedia support → Media drivers → Media USB Adapters → USB Video Class (UVC) **<- this should have a star (meaning built-in ->  makes camera usage easier)** 
 
 **Process:** 
 ```bash
