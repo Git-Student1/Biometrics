@@ -353,8 +353,9 @@ class FaceRecognision:
     def preprocess_training_data(self):
         # ## 3.1 Get Image Directories
         negative = tf.data.Dataset.list_files(self.NEG_PATH + '/*/*.jpg')
-        if input("training-> 1: take only 500 negatives"):
-            negative = negative.take(500)
+        limited_negatives = 1000
+        if input(f"training-> 1: take only {limited_negatives} negatives"):
+            negative = negative.take(limited_negatives)
         print(len(negative))
 
         import random
@@ -410,8 +411,9 @@ class FaceRecognision:
 
             negative_pairs_arr.append(negatives)
 
+        print("- Creating positive image pairs - ")
+        print("-- Name, number of positives, number of anchors  -- ")
         for person in self.get_existing_people():
-            print(f"processing images of person {person}")
             anchor_dir = Path(self.person_path_anc(person))
             anchor_files = list(anchor_dir.glob("*.jpg"))
             positive_dir = Path(self.person_path_pos(person))
@@ -432,8 +434,7 @@ class FaceRecognision:
 
             # Dataset zip docu: The number of elements in the resulting dataset is the **same as the size of the smallest dataset** in `datasets`.
             # -> smaller one (positives or anchors) need to be repeated for all of them to be in the resulting dataset
-            print(f"{person}: Count of anchor, positive:")
-            print(len(anchor), len(positive))
+            print(person, len(anchor), len(positive))
             # TODO zip together different categories/classes with the correct anchor and positive image
             # TODO zip together negatives with different classes
             anchor_rep = anchor.repeat().take(len(positive))
@@ -465,7 +466,7 @@ class FaceRecognision:
 
         for n in negative_pairs_arr[1:]:
             all_negative_pairs = all_negative_pairs.concatenate(n)
-            print("negatives (with cross combining of positives)", len(all_negative_pairs))
+        print("negatives (with cross combining of positives)", len(all_negative_pairs))
 
         preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
         preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
@@ -808,14 +809,14 @@ class FaceRecognision:
         if not load_model:
             print("creating new model")
             # # 2. Data
-            print("- collecting images -")
-
 
             # # 2.1 Collect ancor and positive image samples
+            print("- collecting positive images -")
             self.collect_pos_anchor_images()
-            
-            # # 2.2 Collect negative image samples
 
+
+            # # 2.2 Collect negative image samples
+            print("- collecting negative images -")
             self.collect_negative_images()
 
             # # 3. Data preprocessing

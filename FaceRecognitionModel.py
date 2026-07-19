@@ -20,20 +20,21 @@ class FaceRecognitionModel:
             # - 64: number of filters/kernels for this layer
             # - (10,10) -> dimensions of filter/kernel
 
+            activation = "leaky_relu"
             # First block
-            c1 = Conv2D(64, (10, 10), activation='relu')(inp)
+            c1 = Conv2D(64, (10, 10), activation=activation)(inp)
             m1 = MaxPooling2D( (2, 2), padding='same')(c1)
 
             # Second block
-            c2 = Conv2D(128, (7, 7), activation='relu')(m1)
+            c2 = Conv2D(128, (7, 7), activation=activation)(m1)
             m2 = MaxPooling2D((2, 2), padding='same')(c2)
 
             # Third block
-            c3 = Conv2D(128, (4, 4), activation='relu')(m2)
+            c3 = Conv2D(128, (4, 4), activation=activation)(m2)
             m3 = MaxPooling2D( (2, 2), padding='same')(c3)
 
             # Final embedding block
-            c4 = Conv2D(256, (4, 4), activation='relu')(m3)
+            c4 = Conv2D(256, (4, 4), activation=activation)(m3)
             f1 = Flatten()(c4)
             dout1 = Dropout(0.3)(f1)
             d1 = Dense(4096, activation='sigmoid')(dout1)
@@ -91,7 +92,7 @@ class FaceRecognitionModel:
 
         binary_cross_loss = tf.losses.BinaryCrossentropy()
         # TODO: try out different optimizers like Adam, AdamW etc
-        opt = tf.keras.optimizers.AdamW(1e-4)  # 0.0001
+        opt = tf.keras.optimizers.AdamW(5e-4)  # 0.0001
 
         # In[33]:
 
@@ -154,6 +155,49 @@ class FaceRecognitionModel:
 
         # In[36]:
 
+        def plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history, test_epochs):
+            import matplotlib.pyplot as plt
+
+            train_epochs = range(1, len(train_precision_history) + 1)
+
+            plt.figure(figsize=(10, 6))
+
+            # Training metrics
+            plt.plot(
+                train_epochs,
+                train_precision_history,
+                label="Train Precision"
+            )
+
+            plt.plot(
+                train_epochs,
+                train_recall_history,
+                label="Train Recall"
+            )
+
+            # Test metrics
+            plt.plot(
+                test_epochs,
+                test_precision_history,
+                marker="o",
+                label="Test Precision"
+            )
+
+            plt.plot(
+                test_epochs,
+                test_recall_history,
+                marker="o",
+                label="Test Recall"
+            )
+
+            plt.xlabel("Epoch")
+            plt.ylabel("Score")
+            plt.title("Precision and Recall During Training")
+            plt.ylim(0, 1)
+            plt.legend()
+            plt.grid(True)
+            plt.show()
+
         # Import metric calculations
         from tensorflow.keras.metrics import Precision, Recall
 
@@ -166,13 +210,20 @@ class FaceRecognitionModel:
             checkpoint_patience =3
             checkpoint_without_improvement =0
             setup_checkpoint_folder()
+            train_precision_history = []
+            train_recall_history = []
+
+            test_precision_history = []
+            test_recall_history = []
+            test_epochs = []
+
             for epoch in range(1, EPOCHS + 1):
                 print('\n Epoch {}/{}'.format(epoch, EPOCHS))
                 progbar = tf.keras.utils.Progbar(len(data))
 
                 # Creating metric objects
-                r = Recall()
-                p = Precision()
+                train_recall = Recall()
+                train_precision = Precision()
                 loss = tf.keras.metrics.Mean()
                 # Loop through each batch
                 for idx, batch in enumerate(data):
@@ -180,15 +231,27 @@ class FaceRecognitionModel:
                     loss, y_pred = train_step(batch);
                     # print(y_pred)
 
-                    r.update_state(batch[2], y_pred)
-                    p.update_state(batch[2], y_pred)
+                    train_recall.update_state(batch[2], y_pred)
+                    train_precision.update_state(batch[2], y_pred)
                     progbar.update(idx + 1)
-                print(loss.numpy(), r.result().numpy(), p.result().numpy())
+                #print training metrics
+                print(loss.numpy(), train_recall.result().numpy(), train_precision.result().numpy())
+                #save training metrics
+                train_recall_history.append(train_recall.result().numpy())
+                train_precision_history.append(train_precision.result().numpy())
+
+
 
                 # Save checkpoints
                 if epoch % 2 == 0:
+                    #evaluate and get test metrics
                     precision, recall =  self.__evaluate_model_precision(test_data)
-                    # prefer precision but also take recall into account
+                    #save test metrics
+                    test_epochs.append(epoch)
+                    test_precision_history.append(precision)
+                    test_recall_history.append(recall)
+
+                    # early stopping: prefer precision but also take recall into account
                     if best_precision < precision or (best_precision== precision and last_checkpoint_recall<recall):
                         last_checkpoint_recall = recall
                         best_precision = precision
@@ -205,7 +268,13 @@ class FaceRecognitionModel:
                             print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
                             load_checkpoint_as_model()
                             break
-
+            # load last checkpoint if it is better than current model
+            final_precision, final_recall = self.__evaluate_model_precision(test_data)
+            if best_precision > final_precision or (
+                    best_precision == final_precision and last_checkpoint_recall >= final_recall):
+                print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
+                load_checkpoint_as_model()
+            plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history,  test_epochs)
 
 
         # ## 5.5 Train the model
