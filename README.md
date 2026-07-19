@@ -433,6 +433,7 @@ The code consists of two files:
 
 ## Architecture
 I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
+
 **Dimensions or the embedding layer** (the CNN part of the model):
 
 | Layer | Input Size                                             | Filters | Kernel | Maxpooling                | Activation Function |
@@ -477,7 +478,7 @@ Important to note here is that I do not use the training dataset for evaluation 
 ## Experimental Results
 With the following amount of pairs:
 - positives (of three people):  1108
-- negatives (only from dataset ()): 13233
+- negatives (only from dataset (lfw_funneled)): 13233
 - negatives (with cross combining of positives): 15552
 
 
