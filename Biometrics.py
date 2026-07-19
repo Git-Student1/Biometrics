@@ -408,14 +408,17 @@ class FaceRecognision:
         anchor_rep = anchor.repeat().take(len(negative))
         all_negative_pairs = tf.data.Dataset.zip(
             (anchor_rep, negative, tf.data.Dataset.from_tensor_slices(tf.zeros(len(anchor_rep)))))
+
         labeled_image_pairs = all_positive_pairs.concatenate(all_negative_pairs)
-        preprocessed_image_pairs = labeled_image_pairs.map(self.preprocess_twin)
+        preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
+        preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
+
 
         print("positives", len(all_positive_pairs))
         print("negatives", len(all_negative_pairs))
 
 
-        return preprocessed_image_pairs
+        return preprocessed_image_pairs_pos, preprocessed_image_pairs_neg
 
 
     def preprocess_image(self, file_path):
@@ -436,13 +439,19 @@ class FaceRecognision:
         return (self.preprocess_image(input_img), self.preprocess_image(validation_img), label)
 
 
-    def build_training_and_test_partition(self, preprocessed_image_pairs):
-        preprocessed_image_pairs = preprocessed_image_pairs.cache()
-        # full-length shuffle super important!
-        # why: shuffle only happens in that range and we have first pos, then neg images
-        # not full length: incredibly uneven distribution of pos and neg images in train/test split
-        # -> would strongly disrupt training
-        preprocessed_image_pairs = preprocessed_image_pairs.shuffle(buffer_size=len(preprocessed_image_pairs), reshuffle_each_iteration=False)
+    def build_training_and_test_partition(self, preprocessed_image_pairs_pos, preprocessed_image_pairs_neg):
+        def shuffle_and_cache(preprocessed_image_pairs):
+            preprocessed_image_pairs = preprocessed_image_pairs.cache()
+            # full-length shuffle super important!
+            # why: shuffle only happens in that range and we have first pos, then neg images
+            # not full length: incredibly uneven distribution of pos and neg images in train/test split
+            # -> would strongly disrupt training
+            return  preprocessed_image_pairs.shuffle(buffer_size=len(preprocessed_image_pairs), reshuffle_each_iteration=False)
+
+
+        preprocessed_image_pairs_pos = shuffle_and_cache(preprocessed_image_pairs_pos)
+        preprocessed_image_pairs_neg = shuffle_and_cache(preprocessed_image_pairs_neg)
+
 
         # Prefetch: We want that so that the **GPU** is **always under full load**. During forward-/backpropagation, we want CPU to process the next batch of data so that it is immediately ready for GPU without break.
         prefetch_size = 8
@@ -452,14 +461,19 @@ class FaceRecognision:
         train_percentage = .7
         test_percentage = 1 - train_percentage
 
+        def take_training_data(preprocessed_image_pairs):
+            return preprocessed_image_pairs.take(round(len(preprocessed_image_pairs) * train_percentage))
+
+        def take_test_data(preprocessed_image_pairs):
+            return preprocessed_image_pairs.skip(round(len(preprocessed_image_pairs) * train_percentage))
+
         # Training partition
-        train_data = preprocessed_image_pairs.take(round(len(preprocessed_image_pairs) * train_percentage))
+        train_data = take_training_data(preprocessed_image_pairs_pos).concatenate(take_test_data(preprocessed_image_pairs_neg))
         train_data = train_data.batch(bach_size)
         train_data = train_data.prefetch(prefetch_size)
 
         # Testing partition
-        test_data = preprocessed_image_pairs.skip(round(len(preprocessed_image_pairs) * train_percentage))
-        test_data = test_data.take(round(len(preprocessed_image_pairs) * test_percentage))
+        test_data = take_test_data(preprocessed_image_pairs_pos).concatenate(take_test_data(preprocessed_image_pairs_neg))
         test_data = test_data.batch(bach_size)
         test_data = test_data.prefetch(prefetch_size)
 
@@ -583,50 +597,68 @@ class FaceRecognision:
     def __write_captured_ver_ident_image(self, input_img_name, frame):
         cv2.imwrite(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name), frame)
 
-    def __do_identification(self, siamese_model, input_img_name, frame):
+    def __do_identification(self, siamese_model, input_img_name, frame, key_hints:str):
         # ask user where to look for reference images
-        while self.identification_folder is None:
-            user_input = input(
-                "1: use added people, 2: choose custom folder (should only contain images of one person in 250x250 format")
-            match user_input:
-                case "1":
-                    if len(self.get_existing_people_paths_ver_ident()) >=2:
-                        self.identification_folder = self.VER_IDENT_PATH
-                    else:
-                        print("You need at lest 2 people for identification. Ad them first.")
-                case "2":
-                    self.identification_folder  = self.choose_folder(
-                "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
-        # Save input image to application_data/input_image folder
-        self.__write_captured_ver_ident_image(input_img_name, frame)
-        # Run identification
-        person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
-                                          self.verification_identification_threshold, input_img_name)
-        print(all_result_params)
-        print(person)
+        if self.identification_folder is None:
+            while self.identification_folder is None:
+                cv2.destroyAllWindows()
+                print("CHOOSE An IDENTIFICATION FOLDER")
+                print("1: default,")
+                print("2: choose custom folder (should only contain images of one person in 250x250 format)")
+                print("q: quit (back to verification/identification window)")
+                user_input = input("choice: ")
+                match user_input:
+                    case "1":
+                        if len(self.get_existing_people_paths_ver_ident()) >=2:
+                            self.identification_folder = self.VER_IDENT_PATH
+                        else:
+                            print("Cannot use default folder. In it need at lest 2 people for identification. Add them first.")
+                    case "2":
+                        self.identification_folder  = self.choose_folder(
+                    "Identification Folder: Choose a folder that contains folders with images of different people for identification ")
+                    case "q":
+                        break
+        else:
+            # Save input image to application_data/input_image folder
+            self.__write_captured_ver_ident_image(input_img_name, frame)
+            # Run identification
+            person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
+                                              self.verification_identification_threshold, input_img_name)
+            print(all_result_params)
+            print(person)
+        print(key_hints)
 
 
-    def __do_verification(self, siamese_model, input_img_name, frame):
+    def __do_verification(self, siamese_model, input_img_name, frame, key_hints:str):
         # ask user where to look for reference images
-        while self.verification_folder is None:
-            user_input=input("1: select person, 2: choose custom folder (should only contain images of one person in 250x250 format")
-            match user_input:
-                case "1":
-                    if len(self.get_existing_people_paths_ver_ident())!=0:
-                        self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
-                    else:
-                        print("No people to select from, add them first.")
-                case "2":
-                    self.verification_folder = self.choose_folder(
-                    "VerificationFolder: Choose a folder with images of that person")
-
-        # Save input image to application_data/input_image folder
-        self.__write_captured_ver_ident_image(input_img_name, frame)
-        # Run verification
-        results, verified = self.verify(siamese_model, self.detection_threshold,
-                                        self.verification_identification_threshold, input_img_name)
-        print(results)
-        print(verified)
+        if self.verification_folder is None:
+            while self.verification_folder is None:
+                cv2.destroyAllWindows()
+                print("CHOOSE A VERIFICATION FOLDER")
+                print("1: default,")
+                print("2: choose custom folder (should only contain images of one person in 250x250 format)")
+                print("q: quit (back to verification/identification window)")
+                user_input=input("choice: ")
+                match user_input:
+                    case "1":
+                        if len(self.get_existing_people_paths_ver_ident())!=0:
+                            self.verification_folder = self.person_path_ver_ident(self.choose_person(for_training=False))
+                        else:
+                            print("No people to select from, add them first.")
+                    case "2":
+                        self.verification_folder = self.choose_folder(
+                        "VerificationFolder: Choose a folder with images of that person")
+                    case "q":
+                        break
+        else:
+            # Save input image to application_data/input_image folder
+            self.__write_captured_ver_ident_image(input_img_name, frame)
+            # Run verification
+            results, verified = self.verify(siamese_model, self.detection_threshold,
+                                            self.verification_identification_threshold, input_img_name)
+            print(results)
+            print(verified)
+        print(key_hints)
 
     def verification_identification_process(self, siamese_model):
         input_img_name = "input_image.jpg"
@@ -648,8 +680,8 @@ class FaceRecognision:
                     key_hints ="i: run identification, v:run verification, q:stop\n "
                     print("You need to select origin folders for identification classes or verification images depending on your choice")
                     options={
-                        "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame),
-                        "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame)
+                        "i": lambda frame:self.__do_identification(siamese_model, input_img_name, frame, key_hints),
+                        "v": lambda frame:self.__do_verification(siamese_model, input_img_name, frame, key_hints)
                     }
                     self.__camera_user_interaction("Verification/Identification", options, cap, key_hints)
                 #add images for later reference during identification or verification
@@ -732,11 +764,11 @@ class FaceRecognision:
             # ## 3.2 Preprocessing - Scale and Resize
             print("- preprocessing -")
             img_preproc_shape = self.img_preproc_shape
-            preprocessed_image_pairs = self.preprocess_training_data()
+            preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data()
 
             # ## 3.4 Build Train and Test Partition
             # Build dataloader pipeline
-            train_data, test_data = self.build_training_and_test_partition(preprocessed_image_pairs)
+            train_data, test_data = self.build_training_and_test_partition(preprocessed_image_pairs_pos, preprocessed_image_pairs_neg)
 
             # # 4. Model Engineering
             # ![image.png](attachment:c3f507d9-4ca4-4f6e-8283-ecef9973bcbf.png)
