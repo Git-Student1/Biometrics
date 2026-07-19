@@ -202,12 +202,10 @@ class FaceRecognitionModel:
                         checkpoint_without_improvement+=1
                         if  checkpoint_without_improvement == checkpoint_patience and best_precision>0.9:
                             print("Stopping training early at epoch {} as there where no further improvements".format(epoch))
+                            print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
+                            load_checkpoint_as_model()
                             break
-            # load last checkpoint if it is better than current model
-            final_precision, final_recall = self.__evaluate_model_precision(test_data)
-            if best_precision > final_precision or ( best_precision== final_precision and last_checkpoint_recall>=final_recall):
-                print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
-                load_checkpoint_as_model()
+
 
 
         # ## 5.5 Train the model
@@ -296,12 +294,16 @@ class FaceRecognitionModel:
             model_map.update({i: filename})
 
         model_choice = input(model_list_string)
-        model_path = model_map.get(int(model_choice))
-        print(f"loading model {model_path}")
+        try:
+            choice = int(model_choice)
+            model_path = model_map.get(choice)
+            print(f"loading model {model_path}")
 
-        self.siamese_model = tf.keras.models.load_model(model_path,
+            self.siamese_model = tf.keras.models.load_model(model_path,
                                                         custom_objects={'L1Dist': L1Dist,
                                                                         'BinaryCrossentropy': tf.losses.BinaryCrossentropy})
+        except ValueError as e:
+            raise RuntimeError(f"Invalid model selection. Choose one of the given numbers only. You gave: '{model_choice}'")
     def get_model(self):
         return self.siamese_model
 
