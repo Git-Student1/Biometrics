@@ -161,6 +161,11 @@ HINT: If you see an iamge like that during verification or identification, ignor
 ![img.png](img.png)
 
 ### How the program works
+
+**In green: where the user can interact with the system.**
+
+**In black/gray: where the program runs on its own.**
+
 Simple activity diagram:
 
 ![img_2.png](img_2.png)
