@@ -357,8 +357,59 @@ class FaceRecognision:
             negative = negative.take(500)
         print(len(negative))
 
+        import random
+
+        NEGATIVES_PER_ANCHOR = 3
+
+        people = self.get_existing_people()
+
         anchors_arr = []
         positive_pairs_arr = []
+        negative_pairs_arr = []
+
+        person_positives = {}
+        person_anchors = {}
+
+        for person in people:
+            person_anchors[person] = list(Path(self.person_path_anc(person)).glob("*.jpg"))
+            person_positives[person] = list(Path(self.person_path_pos(person)).glob("*.jpg"))
+            negative_pairs_arr = []
+
+        for anchor_person in people:
+            anchors = person_anchors[anchor_person]
+
+            # Collect all positives from other people
+            other_positives = []
+            for other in people:
+                if other != anchor_person:
+                    other_positives.extend(person_positives[other])
+
+            if not anchors or not other_positives:
+                continue
+
+            anchor_paths = []
+            negative_paths = []
+            labels = []
+
+            for anchor in anchors:
+                sampled = random.sample(
+                    other_positives,
+                    min(NEGATIVES_PER_ANCHOR, len(other_positives))
+                )
+
+                for neg in sampled:
+                    anchor_paths.append(str(anchor))
+                    negative_paths.append(str(neg))
+                    labels.append(0.0)
+
+            negatives = tf.data.Dataset.from_tensor_slices((
+                anchor_paths,
+                negative_paths,
+                labels
+            ))
+
+            negative_pairs_arr.append(negatives)
+
         for person in self.get_existing_people():
             print(f"processing images of person {person}")
             anchor_dir = Path(self.person_path_anc(person))
@@ -401,6 +452,7 @@ class FaceRecognision:
         for p in positive_pairs_arr[1:]:
             all_positive_pairs = all_positive_pairs.concatenate(p)
 
+
         all_anchors = anchors_arr[0]
         for p in anchors_arr[1:]:
 
@@ -408,13 +460,18 @@ class FaceRecognision:
         anchor_rep = anchor.repeat().take(len(negative))
         all_negative_pairs = tf.data.Dataset.zip(
             (anchor_rep, negative, tf.data.Dataset.from_tensor_slices(tf.zeros(len(anchor_rep)))))
+        print("positives", len(all_positive_pairs))
+        print("negatives (only from dataset)", len(all_negative_pairs))
+
+        for n in negative_pairs_arr[1:]:
+            all_negative_pairs = all_negative_pairs.concatenate(n)
+            print("negatives (with cross combining of positives)", len(all_negative_pairs))
 
         preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
         preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
 
 
-        print("positives", len(all_positive_pairs))
-        print("negatives", len(all_negative_pairs))
+
 
 
         return preprocessed_image_pairs_pos, preprocessed_image_pairs_neg
@@ -751,12 +808,15 @@ class FaceRecognision:
         if not load_model:
             print("creating new model")
             # # 2. Data
-            # # 2.1 Collect negative image samples
             print("- collecting images -")
-            self.collect_negative_images()
 
-            # # 2.2 Collect ancor and positive image samples
+
+            # # 2.1 Collect ancor and positive image samples
             self.collect_pos_anchor_images()
+            
+            # # 2.2 Collect negative image samples
+
+            self.collect_negative_images()
 
             # # 3. Data preprocessing
             # TODO: optional feature -> background removal
