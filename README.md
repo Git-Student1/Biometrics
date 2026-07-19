@@ -68,6 +68,7 @@ In the console navigate into the Biometrics folder and run:
 python3 -m venv venv
 source venv/bin/activate
 python3 -m pip install --upgrade pip
+#in case pip install does not work try this first: sudo apt install python3-pip
 pip install -r requirements/local.txt
 sudo apt-get install python3-tk 
 ```
@@ -255,7 +256,15 @@ For the Installation of the dependencies I largely followed the official guide: 
 2. install desired distribution ```wsl --install -d <DistroName>``` (best chose Ubuntu 22 for Python3.10 or Ubuntu 24 for python3.12) 
 
 ### Expose camera to wsl
-In powershell:
+
+install usbipd if it in not already installed
+follow this guide: https://devblogs.microsoft.com/commandline/connecting-usb-devices-to-wsl/?utm_source=chatgpt.com In the powershell console:
+```powershell
+# install usbipd using
+winget install --interactive --exact dorssel.usbipd-win
+```
+
+Open powershell in a new window:
 ```powershell
 # look for BUSID of camera 
 usbipd list
@@ -360,6 +369,10 @@ usbipd list
 Finally check if it worked:
 1.  [Expose camera to wsl](#Expose-camera-to-wsl)
 2.  [Check if WSL2 kernel includes webcam/V4L2/UVC drivers](#Check-if-WSL2-kernel-includes-webcamV4L2UVC-drivers)
+
+
+## Once camera is available
+Look at how to run the code further up.
 
 
 ## Docker Problems
