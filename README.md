@@ -1,9 +1,55 @@
-(optional TODO: Access to recorded images / export function) 
-
-TODO: Add description how identification worked with multiple people.
+# Siamese Face Recognition Project
 
 
-# System Requirements
+<!-- TOC -->
+* [Siamese Face Recognition Project](#siamese-face-recognition-project)
+  * [System Requirements](#system-requirements)
+  * [About](#about)
+  * [Getting started](#getting-started)
+    * [As a Docker container](#as-a-docker-container)
+    * [As source code](#as-source-code)
+      * [1. Setup Git Repo](#1-setup-git-repo)
+      * [2. Create venv with dependencies](#2-create-venv-with-dependencies)
+      * [3. Add training images](#3-add-training-images)
+      * [4. If you want to use an NVIDEA GPU for training](#4-if-you-want-to-use-an-nvidea-gpu-for-training)
+        * [4.1 Check of the GPU is recognized:](#41-check-of-the-gpu-is-recognized)
+        * [4.2 When GPU is not recognized:](#42-when-gpu-is-not-recognized)
+      * [Start program](#start-program)
+    * [How the program works](#how-the-program-works)
+    * [Create docker image](#create-docker-image-)
+  * [Running on Windows (using WSL)](#running-on-windows-using-wsl)
+    * [What is Windows WSL](#what-is-windows-wsl)
+    * [Dependencies](#dependencies)
+    * [Installing on Windows WSL](#installing-on-windows-wsl)
+      * [Installing WSL if not already there](#installing-wsl-if-not-already-there)
+      * [Expose camera to wsl](#expose-camera-to-wsl)
+      * [Check if WSL2 kernel includes webcam/V4L2/UVC drivers](#check-if-wsl2-kernel-includes-webcamv4l2uvc-drivers)
+      * [Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but also used)](#compose-kernel-in-linux-subsystem-so-that-the-kamera-cannot-just-be-seen-but-also-used)
+        * [1. in WSL - compose kernal with correct config](#1-in-wsl---compose-kernal-with-correct-config-)
+          * [change config:](#change-config-)
+        * [2. in windows - say that the new wsl-kernel should be used :](#2-in-windows---say-that-the-new-wsl-kernel-should-be-used-)
+    * [Once camera is available](#once-camera-is-available)
+    * [Docker Problems](#docker-problems)
+  * [Full List of code differences to @nicknocknack's version](#full-list-of-code-differences-to-nicknocknacks-version)
+    * [Setup changes](#setup-changes)
+    * [New Features](#new-features)
+    * [Improvements to Existing Code and Features](#improvements-to-existing-code-and-features)
+    * [Refactorings](#refactorings)
+    * [Attempts](#attempts)
+    * [Docker](#docker)
+  * [Code Design](#code-design)
+  * [Architecture](#architecture)
+  * [Stopping Criteria](#stopping-criteria)
+  * [Full Experimental Setup](#full-experimental-setup)
+  * [Experimental Results](#experimental-results)
+    * [With dropout 0.3, learning rate 0.0001 (siamesemodelv7.keras):](#with-dropout-03-learning-rate-00001-siamesemodelv7keras)
+    * [With dropout 0.5, learning rate 0.0001(siamesemodelv8.keras)](#with-dropout-05-learning-rate-00001siamesemodelv8keras)
+    * [Verification and identification (using model siamesemodelv7.keras)](#verification-and-identification-using-model-siamesemodelv7keras)
+    * [Learnings](#learnings)
+<!-- TOC -->
+
+
+## System Requirements
 - Linux OS (preferably Ubuntu)
 - (Or Windows 11 OS, although much harder to set up. A description for windows is further below)
 - Having a camera connected to the device 
@@ -11,7 +57,7 @@ TODO: Add description how identification worked with multiple people.
 
 
 
-# About
+## About
 This project was set up using the paper "Siamese Neural Networks for One-shot Image Recognition"(by Gregory Koch, Richard Zemel and Ruslan Salakhutdinov) and nicknocknacks face verification project and tutorial (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
@@ -22,8 +68,8 @@ Depending on the use-cases false-positives or false-negatives can be worse. In t
 
 I switched from a jupyter-notebook to python files as the python-opencv imshow does not work in WSL together with a jupyter kernal, causing the program to crash without error.   
 
-# Getting started
-## As a Docker container
+## Getting started
+### As a Docker container
 Pull the container maehl/face_recognition from docker hub. 
 
 Then run this in the console to start a docker container.
@@ -48,12 +94,12 @@ HINT: In case you want to copy the trained model somewhere else you will need to
 as there is currently no export function provided by the program. 
 In that case it might be better to run the code further below. 
 
-## As source code
+### As source code
 
-### 1. Setup Git Repo
+#### 1. Setup Git Repo
 Clone git repo to the desired location.
 
-### 2. Create venv with dependencies
+#### 2. Create venv with dependencies
 In the console navigate into the Biometrics folder and run:
 ```bash
 python3 -m venv venv
@@ -64,7 +110,7 @@ pip install -r requirements/local.txt
 sudo apt-get install python3-tk 
 ```
 
-### 3. Add training images
+#### 3. Add training images
 1. Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople (contains 13233 images), or download a similary structured one.
 2. Extract/Unzip the zip into the Biometrics folder. 
 3. Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
@@ -76,8 +122,8 @@ sudo apt-get install python3-tk
 tar -xf lfw-funneled.tgz
 ```
 
-### 4. If you want to use an NVIDEA GPU for training
-#### 4.1 Check of the GPU is recognized:
+#### 4. If you want to use an NVIDEA GPU for training
+##### 4.1 Check of the GPU is recognized:
 
 **Inside wsl and with venv activated**
 ```bash 
@@ -85,7 +131,7 @@ source  venv/bin/activate
 python3 -c "import tensorflow as tf; print(tf.__version__); print(tf.config.list_physical_devices('GPU'))"
 ```
 
-#### 4.2 When GPU is not recognized:
+##### 4.2 When GPU is not recognized:
 ```bash 
 source  venv/bin/activate
 echo $LD_LIBRARY_PATH
@@ -106,7 +152,7 @@ EOF
 ```
 
 
-### Start program
+#### Start program
 ```bash
 python3 Biometrics.py
 ```
@@ -114,7 +160,7 @@ HINT: If you see an iamge like that during verification or identification, ignor
 
 ![img.png](img.png)
 
-## How the program works
+### How the program works
 Simple activity diagram:
 
 ![img_2.png](img_2.png)
@@ -131,7 +177,7 @@ If you select a folder of images during positive image collection OR verificatio
 You can also try images with other formats but it might not work as intended.
 
 
-## Create docker image 
+### Create docker image 
 HINT: not required if you already have the image, also requires setup as described in "Running code files"
 ```bash 
 docker build -t face_recognition .
@@ -140,27 +186,27 @@ docker build -t face_recognition .
 
 
 
-# Running on Windows (using WSL)
+## Running on Windows (using WSL)
 The main issue concerning the use of tensorflow on a windows operating system is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. 
 To circumvent that, I used Windows WSL2 (´Linux subsystem in windows) as it supports the newest tensorflow version. 
 As GPU usage can speed up model training by a major degree this guide explains the entire process of setting the project up in windows WSL. 
 
 This process was very difficult and time intensive to set up. Even this documentation proceed at your own (time-)risk. This guide should make it much more manageable though.
 
-## What is Windows WSL
+### What is Windows WSL
 Windows WSL is a Linux subsystem that also allows you to access those files from the windows operating system, depending on the situation a major advantage. 
 So you can for example open PyCharm in windows to change the files in the wsl distributions file system and execute the code directly inside of that linux OS.  That way you do not have to setup pycharm and other development tools in another operating system
 (To prevent the libraries in Pycharm to be marked red and link the venv you may need the pro version for wsl support though. You could also switch to another IDE)
 
-## Dependencies
+### Dependencies
 For the Installation of the dependencies I largely followed the official guide: https://www.tensorflow.org/install/pip#windows-wsl2
 
-## Installing on Windows WSL
-### Installing WSL if not already there
+### Installing on Windows WSL
+#### Installing WSL if not already there
 1. see wsl operating system options: ```wsl --list --online```
 2. install desired distribution ```wsl --install -d <DistroName>``` (best chose Ubuntu 22 for Python3.10 or Ubuntu 24 for python3.12) 
 
-### Expose camera to wsl
+#### Expose camera to wsl
 
 install usbipd if it in not already installed
 follow this guide: https://devblogs.microsoft.com/commandline/connecting-usb-devices-to-wsl/?utm_source=chatgpt.com In the powershell console:
@@ -181,7 +227,7 @@ usbipd bind --busid <BUSID>
 usbipd attach --wsl  --busid <BUSID>
 ```
 
-### Check if WSL2 kernel includes webcam/V4L2/UVC drivers
+#### Check if WSL2 kernel includes webcam/V4L2/UVC drivers
 in wsl console:
 ```bash
 lsusb
@@ -193,11 +239,11 @@ You may also check the wsl version in powershell to verify that there is no V4L2
 
 
 
-### Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but also used)
+#### Compose Kernel in Linux Subsystem (so that the kamera cannot just be seen but also used)
 First we need to compose a new wsl kernel in the wsl OS (or another linux system).
 Then we need to make Windows use our new kernel istead of the old one. 
 
-#### 1. in WSL - compose kernal with correct config 
+##### 1. in WSL - compose kernal with correct config 
 
 IMPORTANT: check current wsl version in windows. You need to create a differently configurated kernel with the SAME wsl kernel version. If you don't, you  will have trouble with docker later on as it uses the same kernel.
 ```powershell 
@@ -213,7 +259,7 @@ git checkout <version of current wsl>
 cp Microsoft/config-wsl .config
 ```
 Now we want to make the kernel allow the use easy use of USB Kamreas
-### change config: 
+###### change config: 
 **Goal:** 
 
 You can see the config like this:  ```make menuconfig```
@@ -259,7 +305,7 @@ make -j$(nproc)
 cp arch/x86/boot/bzImage /mnt/c/Users/YOUR_WINDOWS_USERNAME/wsl-kernel-uvc
 ```
 
-#### 2. in windows - say that the new wsl-kernel should be used :
+##### 2. in windows - say that the new wsl-kernel should be used :
 add or modify .wslconfig:
 ```notepad
 [wsl2]
@@ -305,12 +351,12 @@ Finally check if it worked:
 
 
 
-## Once camera is available
+### Once camera is available
 
 Look at how to run the code further up.
 
 
-## Docker Problems
+### Docker Problems
 **1. When docker is crashing after installing new wsl kernel...**
 
 ...make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
@@ -324,15 +370,15 @@ First try to use default: ```docker context use default```, if docker commands d
 
 
 
-# Full List of code differences to @nicknocknack's version
+## Full List of code differences to @nicknocknack's version
 
 This program is also much less linear compared to the original version as many user interactions were added (for example loading images from specific folders), making the program much more dynamic and more user-friendly.
-## Setup changes
+### Setup changes
 1. The project was converted from a Jupyter Notebook into a regular Python project.
 This was necessary to support execution under WSL on Windows, because OpenCV's imshow() function does not work reliably when used with a Jupyter kernel under WSL and may cause the kernel to crash without displaying an error.
 1. The project was upgraded from Python 3.7 to newer Python versions, including Python 3.10–3.13, to improve maintainability and compatibility with current dependencies.
 
-## New Features
+### New Features
 1. Added versioning for saved models, including the option to select and load a specific previously trained model.
 1. Added additional user interaction:
 - Users can select and load a previously saved model without toughing the code or the folder structure.
@@ -342,7 +388,7 @@ This was necessary to support execution under WSL on Windows, because OpenCV's i
 1. Created a custom requirements structure with separate requirements files to accommodate differences between the local and Docker environments. The original project did not include a requirements.txt file or an equivalent dependency-management setup.
 1. Added a model performance report after over the training course after completion
 
-## Improvements to Existing Code and Features
+### Improvements to Existing Code and Features
 1. Added a workflow that allows users to load an existing trained model before starting a new training process. 
 This avoids unnecessary code execution and reduces waiting time when retraining is not required.
 1. Improved protection against overfitting by evaluating model performance at checkpoints during training. 
@@ -358,29 +404,29 @@ If a checkpoint performs better than the final model according to the selected e
    
 
 
-## Refactorings
+### Refactorings
 Several refactorings were performed to improve code quality, maintainability, and extensibility:
 - Removal of multiple code dublications for better maintainability and extendability (like camera-user interaction: pos/anc image creation & image taking for verification).
 - Moved constants to top of the file as field values so that they are easier to find and modify.
 
-## Attempts
+### Attempts
 I also tried to use CTKFileDialog to improve user experience, while selecting folders, compared to tk.filedialog (also not in the original project), 
 but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
 
 
-## Docker
+### Docker
 1. Added docker file for building a docker image from the source code and uploaded a built face recognition docker image to docker hub. 
 
 Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 
 
 
 
-# Code Design
+## Code Design
 The code consists of two files:
 - Biometrics.py - containing the code for data loading, preprocessing and user interaction. Important parameters can be found at the top of the file for easy adjustment. 
 - FaceRecognitionModel.py - containing the model, its training and evaluation, and the model saving and loading. 
 
-# Architecture
+## Architecture
 I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
 **Dimensions or the embedding layer** (the CNN part of the model):
 
@@ -412,25 +458,25 @@ Non-trainable params: 0 (0.00 B)
 
 
 
-# Stopping Criteria
+## Stopping Criteria
 To prevent overfitting I added early-stopping by evaluating the model every 2 epochs using the test dataset and the precision and recall metric and stops if there was no improvement for 6 epochs. 
 Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occurs.
 
-# Full Experimental Setup
+## Full Experimental Setup
 - Batch size: 16
 - Epochs: 50  (A number that is too big does not matter because of early-stopping.)
 - Stopping criteria: 6 epochs without improvement.
 - Optimiser: ADAM
 - Learning rate:  0.0001
 
-# Experimental Results
+## Experimental Results
 With the following amount of pairs:
 - positives (of three people):  1108
 - negatives (only from dataset ()): 13233
 - negatives (with cross combining of positives): 15552
 
 
-## With dropout 0.3, learning rate 0.0001 (siamesemodelv7.keras):
+### With dropout 0.3, learning rate 0.0001 (siamesemodelv7.keras):
 
 While is is the best training run I do not have a metric for that. I added the model to the git repo and the docker container. It seems that it was lick that the model tured outlike this. Maybe with enough repetitions of the training it will happen again. 
 
@@ -445,7 +491,7 @@ While is is the best training run I do not have a metric for that. I added the m
 - FalseNegatives: 1.0,   FalsePositives: 0.0
 - TrueNegatives: 4666.0,   TruePositives: 331.0
 
-## With dropout 0.5, learning rate 0.0001(siamesemodelv8.keras)
+### With dropout 0.5, learning rate 0.0001(siamesemodelv8.keras)
 Epoch:50
 Recall: 0.0 Precision: 0.0
 FalseNegatives: 332.0  FalsePositives: 0.0
@@ -454,7 +500,7 @@ TrueNegatives: 4666.0  TruePositives: 0.0
 ![img_4.png](img_4.png)
 
 
-## Verification and identification (using model siamesemodelv7.keras)
+### Verification and identification (using model siamesemodelv7.keras)
 Testing under new setting/background with 3 different people:
 
 Identification Person 1: 1/3 correct, 2/3 None
@@ -483,11 +529,16 @@ For identification the thresholds might have to be adjusted.
 
 However, verifications to work pretty well with that model.
 
-## Learnings
+### Learnings
 The imbalanced classes cause problems and prevent the system to converge towards predictions. Instead it simply guesses that everything is not a match. 
 So I added .repeat() to the positive dataset, taking the same about of the positive pairs as there are negative pairs. 
 
-A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison. Still even this cannot compare to model `siamesemodelv7.keras`, the best run so far. 
 
+A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison:
 ![img_5.png](img_5.png)
+
+
+Still even this cannot compare to model `siamesemodelv7.keras`, the best run so far. 
+
+
 
