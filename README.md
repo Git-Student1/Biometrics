@@ -4,9 +4,9 @@ TODO: Add description how identification worked with multiple people.
 
 ~~TODO: Add how WSL integration worked~~
 
-TODO: add references to original paper, add description of model structure
+TODO: add references to original paper, ~~add description of model structure~~
 
-TODO: Add description how program works in detail, add visualisation
+TODO: Add description how program works in detail, ~~add visualisation~~
 
 TODO: Add curve visualization for precision with training data and with test data to see when overfitting occurs
 
@@ -21,7 +21,7 @@ TODO: Add curve visualization for precision with training data and with test dat
 
 
 # About
-This project was set up using nicknocknacks face verification (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
+This project was set up using the paper "Siamese Neural Networks for One-shot Image Recognition"(by Gregory Koch, Richard Zemel and Ruslan Salakhutdinov) and nicknocknacks face verification project and tutorial (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
 
@@ -133,7 +133,7 @@ More detailed activity diagram:
 
 **Usage Hints:**
 
-The negative images are loaded from the ```lfw-funneled.tgz````.
+The negative images are loaded from the ```lfw-funneled.tgz```.
 
 If you select a folder of images during positive image collection OR verification/identification they already need to be the correct size (250x250).
 
