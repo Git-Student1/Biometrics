@@ -20,7 +20,7 @@ class FaceRecognitionModel:
             # - 64: number of filters/kernels for this layer
             # - (10,10) -> dimensions of filter/kernel
 
-            activation = "leaky_relu"
+            activation = "relu"
             # First block
             c1 = Conv2D(64, (10, 10), activation=activation)(inp)
             m1 = MaxPooling2D( (2, 2), padding='same')(c1)
@@ -92,7 +92,7 @@ class FaceRecognitionModel:
 
         binary_cross_loss = tf.losses.BinaryCrossentropy()
         # TODO: try out different optimizers like Adam, AdamW etc
-        opt = tf.keras.optimizers.AdamW(5e-4)  # 0.0001
+        opt = tf.keras.optimizers.AdamW(1e-4)  # 0.0001
 
         # In[33]:
 
@@ -154,6 +154,59 @@ class FaceRecognitionModel:
         # ## 5.4 Build Training Loop
 
         # In[36]:
+
+        def create_roc_curve(test_data):
+            import matplotlib.pyplot as plt
+            from sklearn.metrics import roc_curve, roc_auc_score
+            y_true = []
+            y_score = []
+
+            for anchor_images, comparison_images, labels in test_data:
+                predictions = self.siamese_model(
+                    [anchor_images, comparison_images],
+                    training=False
+                )
+
+                y_true.extend(
+                    tf.reshape(labels, [-1]).numpy()
+                )
+
+                y_score.extend(
+                    tf.reshape(predictions, [-1]).numpy()
+                )
+
+            fpr, tpr, thresholds = roc_curve(
+                y_true,
+                y_score
+            )
+
+            auc = roc_auc_score(
+                y_true,
+                y_score
+            )
+
+            plt.figure(figsize=(8, 6))
+
+            plt.plot(
+                fpr,
+                tpr,
+                label=f"ROC Curve (AUC = {auc:.4f})"
+            )
+
+            plt.plot(
+                [0, 1],
+                [0, 1],
+                linestyle="--",
+                label="Random classifier"
+            )
+
+            plt.xlabel("False Positive Rate")
+            plt.ylabel("True Positive Rate")
+            plt.title("ROC Curve")
+            plt.legend()
+            plt.grid()
+
+            plt.show()
 
         def plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history, test_epochs):
             import matplotlib.pyplot as plt
@@ -263,7 +316,7 @@ class FaceRecognitionModel:
                     # when there is no improvement over specific time stop training -> only leads to more overfitting
                     else:
                         checkpoint_without_improvement+=1
-                        if  checkpoint_without_improvement == checkpoint_patience and best_precision>0.9:
+                        if  checkpoint_without_improvement == checkpoint_patience and best_precision>0.7 and last_checkpoint_recall>0.3:
                             print("Stopping training early at epoch {} as there where no further improvements".format(epoch))
                             print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
                             load_checkpoint_as_model()
@@ -286,6 +339,8 @@ class FaceRecognitionModel:
 
         # # 7. Save Model
         self.save_model()
+
+        create_roc_curve(test_data)
 
 
 
@@ -322,7 +377,6 @@ class FaceRecognitionModel:
             tp.update_state(y_true, y_pred)
 
         print("Recall:", r.result().numpy(), "Precision:", p.result().numpy())
-        print("CategoricalAccuracy:", ca.result().numpy())
         print("FalseNegatives:", fn.result().numpy(), " FalsePositives:", fp.result().numpy())
         print("TrueNegatives:", tn.result().numpy(), " TruePositives:", tp.result().numpy())
         return p.result().numpy(),r.result().numpy()

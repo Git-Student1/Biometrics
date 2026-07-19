@@ -471,10 +471,7 @@ class FaceRecognision:
         preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
         preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
 
-
-
-
-
+        preprocessed_image_pairs_pos = preprocessed_image_pairs_pos.repeat().take(round(len(preprocessed_image_pairs_neg)/2))
         return preprocessed_image_pairs_pos, preprocessed_image_pairs_neg
 
 

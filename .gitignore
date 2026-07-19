@@ -10,3 +10,4 @@
 !requirements/
 !requirements/**
 !*.png
+model/siamesemodelv7.keras

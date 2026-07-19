@@ -1,15 +1,6 @@
 (optional TODO: Access to recorded images / export function) 
 
-TODO: Add description how identification worked with multiple people. 
-
-~~TODO: Add how WSL integration worked~~
-
-TODO: add references to original paper, ~~add description of model structure~~
-
-TODO: Add description how program works in detail, ~~add visualisation~~
-
-TODO: Add curve visualization for precision with training data and with test data to see when overfitting occurs
-
+TODO: Add description how identification worked with multiple people.
 
 
 # System Requirements
@@ -349,6 +340,7 @@ This was necessary to support execution under WSL on Windows, because OpenCV's i
 3. Added identification functionality. The original implementation only supported verification.
 1. Added an option to install or load all required libraries and dependencies.
 1. Created a custom requirements structure with separate requirements files to accommodate differences between the local and Docker environments. The original project did not include a requirements.txt file or an equivalent dependency-management setup.
+1. Added a model performance report after over the training course after completion
 
 ## Improvements to Existing Code and Features
 1. Added a workflow that allows users to load an existing trained model before starting a new training process. 
@@ -392,16 +384,16 @@ The code consists of two files:
 I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
 **Dimensions or the embedding layer** (the CNN part of the model):
 
-| Layer | Input Size                                                                                           | Filters | Kernel | Maxpooling                | Activation Function |
-|-------|------------------------------------------------------------------------------------------------------|---------|--------|---------------------------|---------------------|
-| 1     | 100x100. Reshaped from 250x250 to adhere to the paper.                                               | 64      | 10x10  | Yes, Stride of 2 per axis | ReLU                |
-| 2     | 64 channels of 46x46                                                                                 | 128     | 7x7    | Yes, Stride of 2 per axis | ReLU                |
-| 3     | 128 channels of 20x20                                                                                | 128     | 4x4    | Yes, Stride of 2 per axis | ReLU                |
-| 4     | 128 channels of 9x9                                                                                  | 256     | 4x4    | No                        | ReLU                |
-| 5     | Flattening Layer                                                                                     | -       | -      | No                        | -                   |
-| 6     | Dropout Layer with a dropout rate of 0.3                                                             | -       | -      | No                        | -                   |
-| 7     | 4096x1 Fully connected feature layer with drop-out rate of 0.4 (Fraction of the input units to drop) | -       | -      | No                        | Sigmoid             |
-The ReLu activation function is used as it a very cost efficient activation function reducing the training time to a minimum. 
+| Layer | Input Size                                             | Filters | Kernel | Maxpooling                | Activation Function |
+|-------|--------------------------------------------------------|---------|--------|---------------------------|---------------------|
+| 1     | 100x100. Reshaped from 250x250 to adhere to the paper. | 64      | 10x10  | Yes, Stride of 2 per axis | ReLU                |
+| 2     | 64 channels of 46x46                                   | 128     | 7x7    | Yes, Stride of 2 per axis | ReLU                |
+| 3     | 128 channels of 20x20                                  | 128     | 4x4    | Yes, Stride of 2 per axis | ReLU                |
+| 4     | 128 channels of 9x9                                    | 256     | 4x4    | No                        | ReLU                |
+| 5     | Flattening Layer                                       | -       | -      | No                        | -                   |
+| 6     | Dropout Layer with a dropout rate of 0.3               | -       | -      | No                        | -                   |
+| 7     | 4096x1 Fully connected feature layer                   | -       | -      | No                        | Sigmoid             |
+The ReLU activation function is used as it is computationally efficient activation function reducing the training time to a minimum. 
 Total params: 38,960,448 (148.62 MB)
 Trainable params: 38,960,448 (148.62 MB)
 Non-trainable params: 0 (0.00 B)
@@ -421,11 +413,11 @@ Non-trainable params: 0 (0.00 B)
 
 
 # Stopping Criteria
-To prevent overfitting I added early-stopping by evaluating the model every 2 epochs using the test dataset and the precision and recall metric and stops if there was no improvement 3 times in a row. 
-Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occours.
+To prevent overfitting I added early-stopping by evaluating the model every 2 epochs using the test dataset and the precision and recall metric and stops if there was no improvement for 6 epochs. 
+Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occurs.
 
 # Full Experimental Setup
-- Batch sizes: 16
+- Batch size: 16
 - Epochs: 50  (A number that is too big does not matter because of early-stopping.)
 - Stopping criteria: 6 epochs without improvement.
 - Optimiser: ADAM
@@ -438,29 +430,64 @@ With the following amount of pairs:
 - negatives (with cross combining of positives): 15552
 
 
-## With dropout 0.3, learning rate 0.0001 (model7):
+## With dropout 0.3, learning rate 0.0001 (siamesemodelv7.keras):
+
+While is is the best training run I do not have a metric for that. I added the model to the git repo and the docker container. It seems that it was lick that the model tured outlike this. Maybe with enough repetitions of the training it will happen again. 
 
 - Epoch 2/50 - 18/50
 - Recall: 0.0,  Precision: 0.0
-- CategoricalAccuracy: 1.0
 - FalseNegatives: 332.0,   FalsePositives: 0.0
 - TrueNegatives: 4666.0,   TruePositives: 0.0
 
 
 - Convergence at Epoch 44/50
 - Recall: 0.99698794,  Precision: 1.0
-- CategoricalAccuracy: 1.0
 - FalseNegatives: 1.0,   FalsePositives: 0.0
 - TrueNegatives: 4666.0,   TruePositives: 331.0
 
-## With dropout 0.5, learning rate 0.0001(model8)
+## With dropout 0.5, learning rate 0.0001(siamesemodelv8.keras)
 Epoch:50
 Recall: 0.0 Precision: 0.0
-CategoricalAccuracy: 1.0
 FalseNegatives: 332.0  FalsePositives: 0.0
 TrueNegatives: 4666.0  TruePositives: 0.0
 
+![img_4.png](img_4.png)
 
 
+## Verification and identification (using model siamesemodelv7.keras)
+Testing under new setting/background with 3 different people:
 
+Identification Person 1: 1/3 correct, 2/3 None
+Verification Person 1: 3/3 correct with person, 3/3 correctly identified as not the person
+Identification Person 2: 1/3 correct, 2/3 None
+Verrification Person 2: 2/3 correct with person, 3/3 correctly identified as not the person
+
+Identification Person 3:  3/3 false
+Verrification Person 3: 3/3 correct with person, 3/3 correctly identified as not the person
+
+**Summary:**
+
+identification
+- False positives: 3/9
+- None: 4/9
+- Correct: 2/9
+
+verification:
+- False Positives: 0/9
+- False Negatives: 1/9
+- True Positives: 8/9
+- True Negatives 9/9
+
+
+For identification the thresholds might have to be adjusted. 
+
+However, verifications to work pretty well with that model.
+
+## Learnings
+The imbalanced classes cause problems and prevent the system to converge towards predictions. Instead it simply guesses that everything is not a match. 
+So I added .repeat() to the positive dataset, taking the same about of the positive pairs as there are negative pairs. 
+
+A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison. Still even this cannot compare to model `siamesemodelv7.keras`, the best run so far. 
+
+![img_5.png](img_5.png)
 

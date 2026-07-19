@@ -130,7 +130,7 @@ scripts/config --enable MEDIA_SUPPORT
 scripts/config --enable MEDIA_SUPPORT_FILTER
 scripts/config --enable MEDIA_CAMERA_SUPPORT
 scripts/config --enable MEDIA_USB_SUPPORT
-scripts/config --enable VIDEO_DEV
+scripts/config --enable VI8DEO_DEV
 scripts/config --enable VIDEO_V4L2
 scripts/config --enable USB_VIDEO_CLASS
 scripts/config --enable USB_VIDEO_CLASS_INPUT_EVDEV
