@@ -14,6 +14,7 @@ TODO: Add curve visualization for precision with training data and with test dat
 
 # System Requirements
 - Linux OS (preferably Ubuntu)
+- (Or Windows 11 OS, although much harder to set up. A description for windows is further below)
 - Having a camera connected to the device 
 - python version: 3.10-3.13
 
@@ -58,10 +59,10 @@ In that case it might be better to run the code further below.
 
 ## As source code
 
-### Setup Git Repo
+### 1. Setup Git Repo
 Clone git repo to the desired location.
 
-### Create venv with dependencies
+### 2. Create venv with dependencies
 In the console navigate into the Biometrics folder and run:
 ```bash
 python3 -m venv venv
@@ -71,8 +72,8 @@ pip install -r requirements/local.txt
 sudo apt-get install python3-tk 
 ```
 
-### Add training images
-1. Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople, or download a similary structured one.
+### 3. Add training images
+1. Download the training dataset from here: https://www.kaggle.com/datasets/atulanandjha/lfwpeople (contains 13233 images), or download a similary structured one.
 2. Extract/Unzip the zip into the Biometrics folder. 
 3. Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
 
@@ -83,8 +84,8 @@ sudo apt-get install python3-tk
 tar -xf lfw-funneled.tgz
 ```
 
-### If you want to use an NVIDEA GPU for training: 
-Check of the GPU is recognized:
+### 4. If you want to use an NVIDEA GPU for training
+#### 4.1 Check of the GPU is recognized:
 
 **Inside wsl and with venv activated**
 ```bash 
@@ -92,7 +93,7 @@ source  venv/bin/activate
 python3 -c "import tensorflow as tf; print(tf.__version__); print(tf.config.list_physical_devices('GPU'))"
 ```
 
-#### When GPU is not recognized:
+#### 4.2 When GPU is not recognized:
 ```bash 
 source  venv/bin/activate
 echo $LD_LIBRARY_PATH
@@ -122,6 +123,17 @@ HINT: If you see an iamge like that during verification or identification, ignor
 ![img.png](img.png)
 
 ## How the program works
+Simple activity diagram:
+![img_2.png](img_2.png)
+
+More detailed activity diagram:
+![img_3.png](img_3.png)
+
+**Usage Hints:**
+
+The negative images are loaded from the ```lfw-funneled.tgz````.
+
+If you select a folder of images during positive image collection OR verification/identification they already need to be the correct size (250x250).
 
 Load negative images
 Choose a way to add positive images :
@@ -129,9 +141,11 @@ Choose a way to add positive images :
 Process the images
 Crete model
 Use model for identification or verification
-- If you want to do identification or verification with a trained model, 
-- prepare a folder called application_data.during verification or identification 
-
+- If you want to do identification or verification with a trained model,
+- either add images using the applications (look at command line)
+- or for verification (select folder with images in250x250 format)
+- and for identification (select folder with subfolders containing images in 250x250 format)
+- 
 
 ## Create docker image 
 HINT: not required if you already have the image, also requires setup as described in "Running code files"
@@ -325,6 +339,8 @@ Finally check if it worked:
 **1. When docker is crashing after installing new wsl kernel...**
 
 ...make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
+
+Why this happens: Docker uses the wsl kernel in windows. 
 
 **2. When docker commands do not work after kernel switch** 
 
