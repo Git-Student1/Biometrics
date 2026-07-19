@@ -136,20 +136,9 @@ More detailed activity diagram:
 
 The negative images are loaded from the ```lfw-funneled.tgz```.
 
-If you select a folder of images during positive image collection OR verification/identification they already need to be the correct size (250x250).
+If you select a folder of images during positive image collection OR verification/identification they already need to be the correct size (250x250). 
+You can also try images with other formats but it might not work as intended.
 
-Load negative images
-Choose a way to add positive images :
-- e.g. create some using a camera (read the console for possible inputs whenyou see the caemra screen)
-Process the images
-Crete model
-Use model for identification or verification
-- If you want to do identification or verification with a trained model,
-- either add images using the applications (look at command line)
-- or for verification (select folder with images preferably in 250x250 format)
-- and for identification (select folder with subfolders containing images preferably in 250x250 format)
-- you can also try images with other formats but it might not work as intended
-- 
 
 ## Create docker image 
 HINT: not required if you already have the image, also requires setup as described in "Running code files"
@@ -158,82 +147,7 @@ docker build -t face_recognition .
 ```
 
 
-# Code Design
-The code consists of two files:
-- Biometrics.py - containing the code for data loading, preprocessing and user interaction. Important parameters can be found at the top of the file for easy adjustment. 
-- FaceRecognitionModel.py - containing the model, its training and evaluation, and the model saving and loading. 
 
-# Architecture
-I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
-**Dimensions or the embedding layer** (the CNN part of the model):
-
-| Layer | Input Size                                                                                           | Filters | Kernel | Maxpooling                | Activation Function |
-|-------|------------------------------------------------------------------------------------------------------|---------|--------|---------------------------|---------------------|
-| 1     | 100x100. Reshaped from 250x250 to adhere to the paper.                                               | 64      | 10x10  | Yes, Stride of 2 per axis | ReLU                |
-| 2     | 64 channels of 46x46                                                                                 | 128     | 7x7    | Yes, Stride of 2 per axis | ReLU                |
-| 3     | 128 channels of 20x20                                                                                | 128     | 4x4    | Yes, Stride of 2 per axis | ReLU                |
-| 4     | 128 channels of 9x9                                                                                  | 256     | 4x4    | No                        | ReLU                |
-| 5     | Flattening Layer                                                                                     | -       | -      | No                        | -                   |
-| 6     | Dropout Layer with a dropout rate of 0.3                                                             | -       | -      | No                        | -                   |
-| 7     | 4096x1 Fully connected feature layer with drop-out rate of 0.4 (Fraction of the input units to drop) | -       | -      | No                        | Sigmoid             |
-The ReLu activation function is used as it a very cost efficient activation function reducing the training time to a minimum. 
-Total params: 38,960,448 (148.62 MB)
-Trainable params: 38,960,448 (148.62 MB)
-Non-trainable params: 0 (0.00 B)
-
-**Dimensions of the entire model:**
-
-| Layer (type)                  | Output Shape              |         Param # | Connected to             |
-|-------------------------------|---------------------------|-----------------|--------------------------|
-| input_img (InputLayer)        | (None, 100, 100, 3)       |               0 | -                        |
-| embedding (Functional)        | (None, 4096)              |      38,960,448 | input_img[0][0]          |
-| l1_dist (L1Dist)              | (1, None, 4096)           |               0 | embedding[0][0]          |
-| dense_1 (Dense)               | (1, None, 1)              |           4,097 | l1_dist[0][0]            |
- Total params: 38,964,545 (148.64 MB)
- Trainable params: 38,964,545 (148.64 MB)
- Non-trainable params: 0 (0.00 B)
-
-
-
-# Stopping Criteria
-To prevent overfitting I added early-stopping by evaluating the model every 3 epochs using the test dataset and the precision and recall metric and stops if there was no improvement 3 times in a row. 
-Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occours.
-
-# Full Experimental Setup
-- Batch sizes - 16
-- Epochs - 50  (A number that is too big does not matter because of early-stopping.)
-- Stopping criteria - 9 epochs without improvement.
-- Optimiser: ADAM
-- Learning rate -  0.0001
-
-# Experimental Results
-
-
-# Full List of code differences to @nicknocknack's version
-
-This program is also much less linear compared to the original version as many user interactions where added (for example loading images from specific folders), making the program much more dynamic and more user-friendly.
-
-1. The program was changed from jupyter-notebook to a regular python project to enable execution under windows wsl as the python-opencv imshow does not work in WSL together with a jupyter kernel, causing the kernel to crash without error.
-1. I added versioning of saved models and option to load specific model
-1. User interaction was added:
-  - An option to load model
-  - An option to either load existing images from a folder of the users choice or take new ones  
-4. Identification was added (previouly it only had verification)
-1. Added docker file for building a docker image
-1. To improve code quality I did some refactorings:
-  - removal of multiple code dublications for better maintainablility and extendability (like camera-user interaction: pos/anc image creation & image taking for verification)
-  - moved constants to top of the file as field values so that they are ersier to find and modify
-7. I upgraded the project from python3.7 to python 3.10-13 for maintainability
-1. I added a workflow that allows the user to load an existing model before prior training, to remove unnessasary code execution and waiting time
-1. Handling for different scenarios was added to let the user know what the problem might be:
-    - when camera is not available
-    - when the user does invalid inputs during selection of models, or other interaction options 
-10. I also tried to use CTKFileDialog to improve user experience while selecting folders compared to tk.filedialog (also not i´n the original), but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
-  -added requirements file
-1. Furthermore, a custom requirements folder and requirements file was created to  accomondate for different requirements in the local and the docker variant (original also did not have any kind of requirements.txt)
-1. Lastly, overfitting will be prevented by checking performance at checkpoints and using the best one in case it performs better  (better precision) than the final model. The data are split in train and test data and the evaluation is obviously done with the test data every few epochs. 
-
-Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 
 
 # Running on Windows (using WSL)
 The main issue concerning the use of tensorflow on a windows operating system is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. 
@@ -416,3 +330,137 @@ Why this happens: Docker uses the wsl kernel in windows.
 
 In the wsl distribution check ```docker context ls```.
 First try to use default: ```docker context use default```, if docker commands do not work, use the other one
+
+
+
+# Full List of code differences to @nicknocknack's version
+
+This program is also much less linear compared to the original version as many user interactions were added (for example loading images from specific folders), making the program much more dynamic and more user-friendly.
+## Setup changes
+1. The project was converted from a Jupyter Notebook into a regular Python project.
+This was necessary to support execution under WSL on Windows, because OpenCV's imshow() function does not work reliably when used with a Jupyter kernel under WSL and may cause the kernel to crash without displaying an error.
+1. The project was upgraded from Python 3.7 to newer Python versions, including Python 3.10–3.13, to improve maintainability and compatibility with current dependencies.
+
+## New Features
+1. Added versioning for saved models, including the option to select and load a specific previously trained model.
+1. Added additional user interaction:
+- Users can select and load a previously saved model without toughing the code or the folder structure.
+- Users can either load existing images from a folder of their choice or capture new images using a camera.
+3. Added identification functionality. The original implementation only supported verification.
+1. Added an option to install or load all required libraries and dependencies.
+1. Created a custom requirements structure with separate requirements files to accommodate differences between the local and Docker environments. The original project did not include a requirements.txt file or an equivalent dependency-management setup.
+
+## Improvements to Existing Code and Features
+1. Added a workflow that allows users to load an existing trained model before starting a new training process. 
+This avoids unnecessary code execution and reduces waiting time when retraining is not required.
+1. Improved protection against overfitting by evaluating model performance at checkpoints during training. 
+Training and test data are separated, and the model is evaluated on the test dataset every few epochs. 
+If a checkpoint performs better than the final model according to the selected evaluation metric, the better-performing checkpoint is used.
+1. Added cross-referencing between positive and anchor images to reduce the risk of the model overfitting to similar backgrounds instead of learning the relevant facial features.
+1. Added error handling and user feedback for several scenarios, including:
+- The camera is unavailable or cannot be accessed.
+- The user enters invalid input while selecting models or other interaction options.
+- Required files, folders, or resources are unavailable.
+1. Added dropout layers to the model to help reduce overfitting, based on a suggestion from Igor.
+1. Adjusted convolutional-layer parameters to match the intended architecture and improve training efficiency, based on a suggestion from Justin.
+   
+
+
+## Refactorings
+Several refactorings were performed to improve code quality, maintainability, and extensibility:
+- Removal of multiple code dublications for better maintainability and extendability (like camera-user interaction: pos/anc image creation & image taking for verification).
+- Moved constants to top of the file as field values so that they are easier to find and modify.
+
+## Attempts
+I also tried to use CTKFileDialog to improve user experience, while selecting folders, compared to tk.filedialog (also not in the original project), 
+but as it required system/userspecific configuration files on host machine, which is not guaranteed to exist, I did not keep that change.
+
+
+## Docker
+1. Added docker file for building a docker image from the source code and uploaded a built face recognition docker image to docker hub. 
+
+Besides the code differences a lot of additional setup was required to get the program to work in windows wsl. 
+
+
+
+# Code Design
+The code consists of two files:
+- Biometrics.py - containing the code for data loading, preprocessing and user interaction. Important parameters can be found at the top of the file for easy adjustment. 
+- FaceRecognitionModel.py - containing the model, its training and evaluation, and the model saving and loading. 
+
+# Architecture
+I mostly followed the architecture specified in the paper -  I added an additional dropout layer before the dense layer to prevent overfitting. I use the ADAM optimizer because of its popularity. 
+**Dimensions or the embedding layer** (the CNN part of the model):
+
+| Layer | Input Size                                                                                           | Filters | Kernel | Maxpooling                | Activation Function |
+|-------|------------------------------------------------------------------------------------------------------|---------|--------|---------------------------|---------------------|
+| 1     | 100x100. Reshaped from 250x250 to adhere to the paper.                                               | 64      | 10x10  | Yes, Stride of 2 per axis | ReLU                |
+| 2     | 64 channels of 46x46                                                                                 | 128     | 7x7    | Yes, Stride of 2 per axis | ReLU                |
+| 3     | 128 channels of 20x20                                                                                | 128     | 4x4    | Yes, Stride of 2 per axis | ReLU                |
+| 4     | 128 channels of 9x9                                                                                  | 256     | 4x4    | No                        | ReLU                |
+| 5     | Flattening Layer                                                                                     | -       | -      | No                        | -                   |
+| 6     | Dropout Layer with a dropout rate of 0.3                                                             | -       | -      | No                        | -                   |
+| 7     | 4096x1 Fully connected feature layer with drop-out rate of 0.4 (Fraction of the input units to drop) | -       | -      | No                        | Sigmoid             |
+The ReLu activation function is used as it a very cost efficient activation function reducing the training time to a minimum. 
+Total params: 38,960,448 (148.62 MB)
+Trainable params: 38,960,448 (148.62 MB)
+Non-trainable params: 0 (0.00 B)
+
+**Dimensions of the entire model:**
+
+| Layer (type)                  | Output Shape              |         Param # | Connected to             |
+|-------------------------------|---------------------------|-----------------|--------------------------|
+| input_img (InputLayer)        | (None, 100, 100, 3)       |               0 | -                        |
+| embedding (Functional)        | (None, 4096)              |      38,960,448 | input_img[0][0]          |
+| l1_dist (L1Dist)              | (1, None, 4096)           |               0 | embedding[0][0]          |
+| dense_1 (Dense)               | (1, None, 1)              |           4,097 | l1_dist[0][0]            |
+ Total params: 38,964,545 (148.64 MB)
+ Trainable params: 38,964,545 (148.64 MB)
+ Non-trainable params: 0 (0.00 B)
+
+
+
+# Stopping Criteria
+To prevent overfitting I added early-stopping by evaluating the model every 2 epochs using the test dataset and the precision and recall metric and stops if there was no improvement 3 times in a row. 
+Important to note here is that I do not use the training dataset for evaluation as that might not detect when overfitting occours.
+
+# Full Experimental Setup
+- Batch sizes: 16
+- Epochs: 50  (A number that is too big does not matter because of early-stopping.)
+- Stopping criteria: 6 epochs without improvement.
+- Optimiser: ADAM
+- Learning rate:  0.0001
+
+# Experimental Results
+With the following amount of pairs:
+- positives (of three people):  1108
+- negatives (only from dataset ()): 13233
+- negatives (with cross combining of positives): 15552
+
+
+## With dropout 0.3, learning rate 0.0001 (model7):
+
+- Epoch 2/50 - 18/50
+- Recall: 0.0,  Precision: 0.0
+- CategoricalAccuracy: 1.0
+- FalseNegatives: 332.0,   FalsePositives: 0.0
+- TrueNegatives: 4666.0,   TruePositives: 0.0
+
+
+- Convergence at Epoch 44/50
+- Recall: 0.99698794,  Precision: 1.0
+- CategoricalAccuracy: 1.0
+- FalseNegatives: 1.0,   FalsePositives: 0.0
+- TrueNegatives: 4666.0,   TruePositives: 331.0
+
+## With dropout 0.5, learning rate 0.0001(model8)
+Epoch:50
+Recall: 0.0 Precision: 0.0
+CategoricalAccuracy: 1.0
+FalseNegatives: 332.0  FalsePositives: 0.0
+TrueNegatives: 4666.0  TruePositives: 0.0
+
+
+
+
+
