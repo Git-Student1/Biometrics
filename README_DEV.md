@@ -210,9 +210,14 @@ now steps to create venv again
 
 # Docker
 ## Problems
-When docker is crashing after installing new wsl kernel, make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
+**1. When docker is crashing after installing new wsl kernel...**
+
+...make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
+
+**2. When docker commands do not work after kernel switch** 
+
 In the wsl distribution check ```docker context ls```.
-First try to use default: ```docker context use default```.
+First try to use default: ```docker context use default```, if docker commands do not work, use the other one
 
 
 ## create docker image

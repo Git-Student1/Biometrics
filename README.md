@@ -2,7 +2,7 @@
 
 TODO: Add description how identification worked with multiple people. 
 
-TODO: Add how WSL integration worked
+~~TODO: Add how WSL integration worked~~
 
 TODO: add references to original paper, add description of model structure
 
@@ -319,3 +319,14 @@ usbipd list
 Finally check if it worked:
 1.  [Expose camera to wsl](#Expose-camera-to-wsl)
 2.  [Check if WSL2 kernel includes webcam/V4L2/UVC drivers](#Check-if-WSL2-kernel-includes-webcamV4L2UVC-drivers)
+
+
+## Docker Problems
+**1. When docker is crashing after installing new wsl kernel...**
+
+...make sure you have the same version as the previous default wsl kernel. See above explanation of how to check it and set it up correctly. 
+
+**2. When docker commands do not work after kernel switch** 
+
+In the wsl distribution check ```docker context ls```.
+First try to use default: ```docker context use default```, if docker commands do not work, use the other one
