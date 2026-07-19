@@ -366,12 +366,42 @@ wsl --shutdown
 usbipd list
 ```
 
+Allow user access to camera:
+
+```bash
+sudo apt install v4l-utils
+v4l2-ctl --list-devices
+sudo usermod -aG video $USER
+```
+Install other dependencies for open-cv (for camera usage)
+```bash
+sudo apt-get install -y --no-install-recommends \
+    python3 \
+    python3-pip \
+    python3-venv \
+    python-is-python3 \
+    python3-tk \
+    libxcb-xinerama0 \
+    libxcb-cursor0 \
+    libxkbcommon-x11-0 \
+    libxrender1 \
+    libxi6 \
+    libxext6 \
+    libsm6 \
+    libgl1 \
+    libglib2.0-0 \
+    v4l-utils
+```
+
 Finally check if it worked:
-1.  [Expose camera to wsl](#Expose-camera-to-wsl)
-2.  [Check if WSL2 kernel includes webcam/V4L2/UVC drivers](#Check-if-WSL2-kernel-includes-webcamV4L2UVC-drivers)
+
+1. [Expose camera to wsl](#Expose-camera-to-wsl)
+2. [Check if WSL2 kernel includes webcam/V4L2/UVC drivers](#Check-if-WSL2-kernel-includes-webcamV4L2UVC-drivers)
+
 
 
 ## Once camera is available
+
 Look at how to run the code further up.
 
 
