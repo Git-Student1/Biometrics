@@ -755,7 +755,7 @@ class FaceRecognision:
             cap = self.findCap()
 
         if cap is None:
-            raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
+            raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux system or subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
 
         #Discard the beginning, as there will be a lot of error messages will be given into the console in some linux environments during that.
         #Without triggering it early the key_hints would not be visible/findable into the console

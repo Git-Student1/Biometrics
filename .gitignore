@@ -10,4 +10,5 @@
 !requirements/
 !requirements/**
 !*.png
-model/siamesemodelv7.keras
+!model/
+!model/siamesemodelv7.keras
