@@ -541,7 +541,7 @@ So I added .repeat() to the positive dataset, taking the same about of the posit
 
 A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison:
 ![img_5.png](img_5.png)
-
+![img_6.png](img_6.png)
 
 Still even this cannot compare to model `siamesemodelv7.keras`, the best run so far. 
 

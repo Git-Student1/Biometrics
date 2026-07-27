@@ -751,11 +751,16 @@ class FaceRecognision:
 
 
     def __camera_user_interaction(self, text:str, options:dict, cap=None, key_hints:str=None):
+
         if cap is None:
             cap = self.findCap()
 
         if cap is None:
             raise RuntimeError("Could not find camera, check access of the system to the camera. You need to run this on a Linux system or subsystem. Run 'ls /dev/video*'. If here is no such directory, there is no camera available to Linux. If you run this project in a Linux subsystem, the subsystem may have no access to the camera.")
+        cv2.namedWindow(
+            text,
+            cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL
+        )
 
         #Discard the beginning, as there will be a lot of error messages will be given into the console in some linux environments during that.
         #Without triggering it early the key_hints would not be visible/findable into the console
@@ -769,6 +774,10 @@ class FaceRecognision:
             print(key_hints)
 
         while cap.isOpened():
+            cv2.namedWindow(
+                text,
+                cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL
+            )
             ret, frame = cap.read()
             frame = frame[120:120 + 250, 200:200 + 250, :]
             # show can to user
@@ -787,6 +796,7 @@ class FaceRecognision:
         cv2.destroyAllWindows()
 
     def start(self):
+
         # 1.2 Prevent GPU overexertion
         self.limit_gpu_usage()
 
