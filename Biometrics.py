@@ -809,7 +809,7 @@ class FaceRecognision:
 
         face_rec_model = FaceRecognitionModel()
         if face_rec_model.has_saved_model():
-            load_model = "1"==input("press 1 to load model")
+            load_model = "1"==input("1: load model,  any other key: train new model")
         else:
             load_model=False
             print(f"No models available in folder {face_rec_model.model_path}")
