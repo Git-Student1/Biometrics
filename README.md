@@ -85,6 +85,8 @@ docker run --rm -it --gpus all \
   -e DISPLAY="$DISPLAY" \
   -e WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
   -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
+  -e XAUTHORITY=/tmp/.Xauthority \
+  -v "${XAUTHORITY:-$HOME/.Xauthority}:/tmp/.Xauthority:ro" \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
   -v /mnt/wslg:/mnt/wslg \
   maehl/face_recognition
@@ -383,6 +385,17 @@ This program is also much less linear compared to the original version as many u
 This was necessary to support execution under WSL on Windows, because OpenCV's imshow() function does not work reliably when used with a Jupyter kernel under WSL and may cause the kernel to crash without displaying an error.
 1. The project was upgraded from Python 3.7 to newer Python versions, including Python 3.10–3.13, to improve maintainability and compatibility with current dependencies.
 
+### Problems the new project solves (compared to nicknocknack's version)
+1. How to train the model with positive images of different people?
+2. How to prevent learning of background as true, when training with images of different people with the same background? (e.g. for a model always used in same setting like in a lab or with a stationary computer)
+3. How to do verification for multiple people without needing to change all the images in a specific folder? 
+4. How to prevent overfitting during model training? -> early stopping
+5. How to use images from a different source without having to copy-paste them in a specific folder?
+6. How to save multiple models without having to change their name to prevent overwriting?
+7. How to load a model from a list of previously trained ones without having to edit the code?
+
+The specific changes made for these changes are contained in "New features" and "Improvements to Existing Code and Features"
+
 ### New Features
 1. Added versioning for saved models, including the option to select and load a specific previously trained model.
 1. Added additional user interaction:
@@ -406,7 +419,6 @@ If a checkpoint performs better than the final model according to the selected e
 - Required files, folders, or resources are unavailable.
 5. Added dropout layers to the model to help reduce overfitting, based on a suggestion from Igor.
 1. Adjusted convolutional-layer parameters to match the intended architecture and improve training efficiency, based on a suggestion from Justin.
-   
 
 
 ### Refactorings

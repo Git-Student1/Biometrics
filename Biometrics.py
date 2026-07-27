@@ -658,7 +658,7 @@ class FaceRecognision:
                 cv2.destroyAllWindows()
                 print("CHOOSE An IDENTIFICATION FOLDER")
                 print("1: default,")
-                print("2: choose custom folder (should only contain images of one person in 250x250 format)")
+                print("2: choose custom folder (should contain subfolder that contain images in 250x250 format)")
                 print("q: quit (back to verification/identification window)")
                 user_input = input("choice: ")
                 match user_input:
