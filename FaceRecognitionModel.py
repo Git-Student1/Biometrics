@@ -4,6 +4,7 @@ from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten, Dropout
 import tensorflow as tf
 import os
+import re
 from pathlib import Path
 
 class FaceRecognitionModel:
@@ -406,6 +407,22 @@ class FaceRecognitionModel:
 
     def has_saved_model(self):
         return any(Path(self.model_path).glob("*.keras"))
+
+    @classmethod
+    def get_models(cls):
+        models = [str(path) for path in Path(cls.model_path).glob("*.keras")]
+        models.sort(
+            key=lambda path: int(re.search(r"v(\d+)\.keras$", path).group(1))
+        )
+        return models
+
+    @classmethod
+    def load_model(cls, model:str):
+
+        cls.siamese_model = tf.keras.models.load_model(Path(cls.model_path, model),
+                                                        custom_objects={'L1Dist': L1Dist,
+                                                                        'BinaryCrossentropy': tf.losses.BinaryCrossentropy})
+
 
     def load_model(self):
         models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)

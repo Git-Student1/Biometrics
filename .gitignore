@@ -1,6 +1,7 @@
 *
 
 !.gitignore
+!main.py
 !Biometrics.ipynb
 !README.md
 !requirements.txt

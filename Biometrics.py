@@ -844,7 +844,7 @@ class FaceRecognision:
             face_rec_model.train_model(train_data, test_data, img_preproc_shape)
 
         else:
-            face_rec_model.load_model()
+            (face_rec_model.load_model())
         siamese_model = face_rec_model.get_model()
         # # 8. Real Time Test
         # ## 8.1 Verification Function
