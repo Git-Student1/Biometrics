@@ -410,39 +410,38 @@ class FaceRecognitionModel:
 
     @classmethod
     def get_models(cls):
-        models = [str(path) for path in Path(cls.model_path).glob("*.keras")]
+        models = [str(path).split("/")[1] for path in Path(cls.model_path).glob("*.keras")]
         models.sort(
             key=lambda path: int(re.search(r"v(\d+)\.keras$", path).group(1))
         )
         return models
 
-    @classmethod
-    def load_model(cls, model:str):
 
-        cls.siamese_model = tf.keras.models.load_model(Path(cls.model_path, model),
+    def load_model(self, model:str):
+        print(f"loading model {model}")
+        self.siamese_model = tf.keras.models.load_model(Path(self.model_path, model),
                                                         custom_objects={'L1Dist': L1Dist,
                                                                         'BinaryCrossentropy': tf.losses.BinaryCrossentropy})
+        print("loading model completed")
 
 
-    def load_model(self):
+    def select_model(self):
         models = tf.data.Dataset.list_files(self.model_path + '/*.keras', shuffle=False)
         model_list_string = ""
         model_map = dict()
         for i, file in enumerate(models, start=1):
-            filename = file.numpy().decode("utf-8")
+            filename = str(file.numpy().decode("utf-8")).split("/")[1]
             model_list_string += f"{i}: {filename}\n"
             model_map.update({i: filename})
 
         model_choice = input(model_list_string)
         try:
             choice = int(model_choice)
-            model_path = model_map.get(choice)
-            print(f"loading model {model_path}")
+            model_name = model_map.get(choice)
+            self.load_model(model_name)
 
-            self.siamese_model = tf.keras.models.load_model(model_path,
-                                                        custom_objects={'L1Dist': L1Dist,
-                                                                        'BinaryCrossentropy': tf.losses.BinaryCrossentropy})
         except ValueError as e:
+            print(e)
             raise RuntimeError(f"Invalid model selection. Choose one of the given numbers only. You gave: '{model_choice}'")
     def get_model(self):
         return self.siamese_model

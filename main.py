@@ -1,9 +1,11 @@
 from FaceRecognitionModel import FaceRecognitionModel
 import uvicorn
-from fastapi import FastAPI
+from exceptiongroup import catch
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 app = FastAPI()
-
+model = FaceRecognitionModel()
 
 app.add_middleware(
     CORSMiddleware,
@@ -24,6 +26,19 @@ def read_root():
 def read_models():
     return {"models": FaceRecognitionModel.get_models()}
 
+
+class SelectModelRequest(BaseModel):
+    model_name: str
+
+
+@app.post("/selectModel")
+def load_model(request:SelectModelRequest):
+    try:
+        model.load_model(request.model_name)
+        return {"success": True}
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=404, detail="Model not found..")
 
 # to start: activate the venv
 # then run: uvicorn main:app
