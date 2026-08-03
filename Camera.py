@@ -18,24 +18,28 @@ class Camera:
         ] = {}
 
         self.__latest_camera_frame: np.ndarray | None = None
-        self.__camera_frame_lock = threading.Lock()
+        self.__camera_lock = threading.Lock()
 
         self.__camera_active = False
         self.__camera_title: str | None = None
         self.__camera_key_hints: str | None = None
 
-    def __camera_user_interaction(
+    def camera_user_interaction(
             self,
             text: str,
             options: dict[str, Callable[[np.ndarray], None]],
-            cap=None,
             key_hints: str | None = None,
     ) -> None:
         """
         Register the camera interaction.
         """
-        if cap is None or not cap.isOpened():
-            cap = self.find_cap()
+
+        with self.__camera_lock:
+
+            cap = self.__camera_cap
+            # Find a camera only when no valid camera exists.
+            if cap is None or not cap.isOpened():
+                cap = self.find_cap()
 
         if cap is None or not cap.isOpened():
             raise RuntimeError(
@@ -81,7 +85,7 @@ class Camera:
             return None
 
         # prevent access issues from reading of same frame from multiple threads
-        with self.__camera_frame_lock:
+        with self.__camera_lock:
             self.__latest_camera_frame = frame.copy()
 
         return frame
@@ -129,7 +133,7 @@ class Camera:
             raise KeyError(key)
 
         # get last frame
-        with self.__camera_frame_lock:
+        with self.__camera_lock:
             if self.__latest_camera_frame is None:
                 raise RuntimeError("No camera frame is available yet")
             frame = self.__latest_camera_frame.copy()
@@ -151,18 +155,43 @@ class Camera:
 
 
     def find_cap(self):
-        # Establish a connection to the webcam
         for i in range(10):
             cap = cv2.VideoCapture(i, cv2.CAP_V4L2)
-            # print(i, cap.isOpened())
-            if cap.isOpened():
-                cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-                cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-                cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-                cap.set(cv2.CAP_PROP_FPS, 30)
-                return cap
-            cap.release()
-        print("Failed to find camera.")
+
+            print(
+                f"Trying camera {i}: opened={cap.isOpened()}",
+                flush=True,
+            )
+
+            if not cap.isOpened():
+                cap.release()
+                continue
+
+            cap.set(
+                cv2.CAP_PROP_FOURCC,
+                cv2.VideoWriter_fourcc(*"MJPG"),
+            )
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_FPS, 30)
+
+            # Verify that the camera can actually produce a frame.
+            success, frame = cap.read()
+
+            print(
+                f"Camera {i}: opened={cap.isOpened()}, "
+                f"read={success}, frame={frame is not None}",
+                flush=True,
+            )
+
+            if not success or frame is None:
+                cap.release()
+                continue
+
+            print(f"Found camera at index {i}", flush=True)
+            return cap
+
+        print("Failed to find camera.", flush=True)
         return None
 
     def __save_image_uuid(self, folder_path:str, frame):
@@ -171,5 +200,4 @@ class Camera:
         imgname = os.path.join(folder_path, '{}.jpg'.format(uuid.uuid1()))
         # Write out anchor image
         cv2.imwrite(imgname, frame)
-
 
