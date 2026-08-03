@@ -66,7 +66,7 @@ class FaceRecognision:
 
 
     def __init__(self):
-        self.identification_folder = None
+        self.identification_folder =  self.VER_IDENT_PATH
         self.verification_folder = None
 
     def print_system_info(self):
@@ -533,8 +533,9 @@ class FaceRecognision:
 
         return train_data, test_data
 
-    def verify(self, model, detection_threshold, verification_threshold, input_img_name):
+    def verify(self, model, detection_threshold, verification_threshold, input_img_name) -> tuple[str, [str]]:
         # Build results array
+
         results = []
         input_img = self.preprocess_image(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name))
 
@@ -551,14 +552,14 @@ class FaceRecognision:
         # Verification Threshold: Proportion of positive predictions / total positive samples
         verification = detection / len(os.listdir(self.verification_folder))
         verified = verification > verification_threshold
-        return results, verified
+        return verified, results
 
     def identify(self,
     model,
     detection_threshold: float,
     identification_threshold: float,
     input_img_name: str,
-    ):
+    ) -> tuple[str, dict]:
 
         identification_path = Path(self.identification_folder)
         if not identification_path.is_dir():
@@ -648,7 +649,7 @@ class FaceRecognision:
 
         return predicted_class, class_scores
 
-    def __write_captured_ver_ident_image(self, input_img_name, frame):
+    def write_captured_ver_ident_image(self, input_img_name, frame):
         cv2.imwrite(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name), frame)
 
     def __do_identification(self, siamese_model, input_img_name, frame, key_hints:str):
@@ -674,7 +675,7 @@ class FaceRecognision:
                         break
         else:
             # Save input image to application_data/input_image folder
-            self.__write_captured_ver_ident_image(input_img_name, frame)
+            self.write_captured_ver_ident_image(input_img_name, frame)
             # Run identification
             person, all_result_params  = self.identify(siamese_model, self.detection_threshold,
                                               self.verification_identification_threshold, input_img_name)
@@ -706,9 +707,9 @@ class FaceRecognision:
                         break
         else:
             # Save input image to application_data/input_image folder
-            self.__write_captured_ver_ident_image(input_img_name, frame)
+            self.write_captured_ver_ident_image(input_img_name, frame)
             # Run verification
-            results, verified = self.verify(siamese_model, self.detection_threshold,
+            verified, results  = self.verify(siamese_model, self.detection_threshold,
                                             self.verification_identification_threshold, input_img_name)
             print(results)
             print(verified)

@@ -1,4 +1,3 @@
-
 import uvicorn
 from Controller import Controller
 from exceptiongroup import catch
@@ -6,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from fastapi.responses import StreamingResponse
+import traceback
 app = FastAPI()
 controller = Controller()
 
@@ -20,9 +20,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.get("/")
 def read_root():
     return {"Hello": "World"}
+
 
 @app.get("/models")
 def read_models():
@@ -34,7 +36,7 @@ class SelectModelRequest(BaseModel):
 
 
 @app.post("/selectModel")
-def load_model(request:SelectModelRequest):
+def load_model(request: SelectModelRequest):
     try:
         controller.load_model(request.model_name)
         return {"success": True}
@@ -45,10 +47,11 @@ def load_model(request:SelectModelRequest):
 
 @app.get("/camera/stream")
 def get_camera_stream():
+    controller.camera.prepare_cam("Cam")
     status = controller.get_camera_status()
 
     if not status["active"]:
-        print ("No camera is active.")
+        print("No camera is active.")
         raise HTTPException(
             status_code=409,
             detail="No camera interaction is active",
@@ -62,39 +65,46 @@ def get_camera_stream():
         },
     )
 
+
 @app.get("/camera/status")
 def get_camera_status():
     return controller.get_camera_status()
+
 
 class CameraKeyRequest(BaseModel):
     key: str
 
 
-@app.post("/camera/key")
-def press_camera_key(request: CameraKeyRequest):
+@app.get("/camera/verify")
+def run_verify():
     try:
-        controller.execute_camera_key(request.key.lower())
-    except KeyError as e:
-        raise HTTPException(
-            status_code=400,
-            detail=f"No action registered for key '{request.key}'",
-        )
-    except RuntimeError as error:
+        result, details = controller.do_verify()
+        return {
+            "result": str(result),
+            "details": str(details)
+        }
+    except Exception as error:
         print(error)
         raise HTTPException(
             status_code=409,
             detail=str(error),
         )
 
-    return {
-        "status": "ok",
-        "key": request.key,
-    }
 
-@app.post("/camera/doVerIdent")
-def prepare_for_verification_identification():
-    controller.prepare_for_verification_identification()
-
+@app.get("/camera/identify")
+def run_verify():
+    try:
+        result, details = controller.do_identify()
+        return {
+            "result": str(result),
+            "details": str(details)
+        }
+    except Exception as error:
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
 
 # to start: activate the venv
 # then run: uvicorn main:app

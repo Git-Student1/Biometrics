@@ -12,23 +12,17 @@ class Camera:
     def __init__(self):
         self.__camera_cap = None
 
-        self.__camera_options: dict[
-            str,
-            Callable[[np.ndarray], None]
-        ] = {}
-
         self.__latest_camera_frame: np.ndarray | None = None
         self.__camera_lock = threading.Lock()
-
-        self.__camera_active = False
         self.__camera_title: str | None = None
-        self.__camera_key_hints: str | None = None
 
-    def camera_user_interaction(
+
+    def camera_is_active(self):
+        return self.__camera_cap  is not None and self.__camera_cap.isOpened()
+
+    def prepare_cam(
             self,
             text: str,
-            options: dict[str, Callable[[np.ndarray], None]],
-            key_hints: str | None = None,
     ) -> None:
         """
         Register the camera interaction.
@@ -47,22 +41,14 @@ class Camera:
             )
 
         self.__camera_cap = cap
-        self.__camera_options = options
         self.__camera_title = text
-        self.__camera_key_hints = key_hints
-        self.__camera_active = True
-
-        if key_hints:
-            print(key_hints)
 
     def __read_camera_frame(self) -> np.ndarray | None:
         """
         Returns one camera frame.
         """
         if (
-                not self.__camera_active
-                or self.__camera_cap is None
-                or not self.__camera_cap.isOpened()
+                not self.camera_is_active()
         ):
             return None
 
@@ -94,7 +80,7 @@ class Camera:
         """
         Camera streaming for frontend.
         """
-        while self.__camera_active:
+        while self.camera_is_active():
             frame = self.__read_camera_frame()
 
             if frame is None:
@@ -116,41 +102,18 @@ class Camera:
                     + b"\r\n"
             )
 
-    def execute_camera_key(self, key: str) -> None:
-        """
-        Execute the callback associated with the key.
-        """
-        if not self.__camera_active:
-            raise RuntimeError("Camera interaction is not active")
 
-        if key == "q":
-            self.stop_camera_interaction()
-            return
-
-        # get process
-        process = self.__camera_options.get(key)
-        if process is None:
-            raise KeyError(key)
-
-        # get last frame
+    def get_last_frame(self):
         with self.__camera_lock:
             if self.__latest_camera_frame is None:
                 raise RuntimeError("No camera frame is available yet")
-            frame = self.__latest_camera_frame.copy()
+        return self.__latest_camera_frame.copy()
 
-        # execute process
-        process(frame)
-
-    def stop_camera_interaction(self) -> None:
-        self.__camera_active = False
-        self.__camera_options = {}
 
     def get_camera_status(self) -> dict:
         return {
-            "active": self.__camera_active,
+            "active": self.camera_is_active(),
             "title": self.__camera_title,
-            "keyHints": self.__camera_key_hints,
-            "keys": list(self.__camera_options.keys()),
         }
 
 
