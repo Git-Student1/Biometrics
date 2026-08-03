@@ -779,7 +779,14 @@ class FaceRecognision:
                 cv2.WINDOW_NORMAL | cv2.WINDOW_GUI_NORMAL
             )
             ret, frame = cap.read()
-            frame = frame[120:120 + 250, 200:200 + 250, :]
+            #resize cam
+            height, width = frame.shape[:2]
+            top = min(120, height)
+            left = min(200, width)
+            bottom = min(top + 250, height)
+            right = min(left + 250, width)
+            frame = frame[top:bottom, left:right]
+
             # show can to user
             cv2.imshow(text, frame)
             #wait for key
