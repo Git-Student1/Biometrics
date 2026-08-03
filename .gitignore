@@ -1,15 +1,28 @@
-*
 
-!.gitignore
-!main.py
-!Biometrics.ipynb
-!README.md
-!requirements.txt
-!Biometrics.py
-!FaceRecognitionModel.py
-!Dockerfile
-!requirements/
-!requirements/**
-!*.png
-!model/
+# some auxility folders
+.ipynb_checkpoints
+.jupyter
+.keras
+.venv
+.idea
+__pycache__/
+
+# created data folders for/during process
+application_data
+data
+training_checkpoints
+
+# local venv
+py310_biometrics
+
+# source images (should be downloaded on your own-> see README)
+lfw_funneled
+lfw-funneled.*
+
+#models
+model/*
 !model/siamesemodelv7.keras
+
+# some other local folders and files
+cuda*
+source
