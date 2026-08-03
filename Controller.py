@@ -38,10 +38,19 @@ class Controller:
         return result, details
 
 
-    def do_verify(self):
+    def do_verify(self, person:str):
         image = "input_image.jpg"
         frame = self.camera.get_last_frame()
         self.b.write_captured_ver_ident_image(image, frame)
+
+        # compiling path for persons comparison images
+        self.b.verification_folder = self.b.person_path_ver_ident(person)
+
         result, details = self.b.verify(self.model.get_model(), detection_threshold=0.5,  verification_threshold=0.5,
                                input_img_name=image)
         return result, details
+
+
+    def get_people_for_verification(self):
+        return self.b.get_existing_people( for_training=False )
+

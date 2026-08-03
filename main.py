@@ -14,6 +14,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -74,11 +76,13 @@ def get_camera_status():
 class CameraKeyRequest(BaseModel):
     key: str
 
+class VerifyRequest(BaseModel):
+    person: str
 
-@app.get("/camera/verify")
-def run_verify():
+@app.post("/camera/verify")
+def run_verify(request: VerifyRequest):
     try:
-        result, details = controller.do_verify()
+        result, details = controller.do_verify(request.person)
         return {
             "result": str(result),
             "details": str(details)
@@ -91,8 +95,8 @@ def run_verify():
         )
 
 
-@app.get("/camera/identify")
-def run_verify():
+@app.post("/camera/identify")
+def run_identify():
     try:
         result, details = controller.do_identify()
         return {
@@ -105,6 +109,12 @@ def run_verify():
             status_code=409,
             detail=str(error),
         )
+
+@app.get("/peopleForVerification")
+def get_people_for_verification():
+    return ({
+            "people": controller.get_people_for_verification()
+        })
 
 # to start: activate the venv
 # then run: uvicorn main:app
