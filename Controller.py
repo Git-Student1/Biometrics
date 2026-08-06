@@ -82,5 +82,8 @@ class Controller:
     def number_images_person_pos(self, person:str):
         return  sum(1 for _ in Path(self.b.person_path_pos(person)).glob("*.jpg"))
 
+    def number_images_person_anc(self, person:str):
+        return  sum(1 for _ in Path(self.b.person_path_anc(person)).glob("*.jpg"))
+
     def recording_status(self):
         return self.camera.recording_status()

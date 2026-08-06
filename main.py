@@ -1,5 +1,6 @@
 import asyncio
 import json
+from typing import Callable
 
 import uvicorn
 from Controller import Controller
@@ -139,30 +140,42 @@ def add_positives(request: PersonRequest):
 def add_positive_Person(request: PersonRequest):
     pass
 
-@app.post("/camera/startRecording")
+@app.post("/camera/startRecordingPos")
 async def start_recording(request: PersonRequest):
     await controller.start_recording_pos(request.person)
+
+@app.post("/camera/startRecordingAnc")
+async def start_recording(request: PersonRequest):
+    await controller.start_recording_anc(request.person)
 
 @app.post("/camera/stopRecording")
 async def stop_recording():
     await controller.stop_recording()
 
-@app.get("/camera/numberPositives/{person}")
-async def count_images(person: str):
-    async def number_images():
+def number_images(func:Callable[[], int]) -> StreamingResponse:
+    async def number_images_generator():
         while True:
-            print(str(controller.number_images_person_pos(person)))
-            yield f"data: {controller.number_images_person_pos(person)}\n\n"
+            yield f"data: {func()}\n\n"
             await asyncio.sleep(0.1)
 
     return StreamingResponse(
-        number_images(),
+        number_images_generator(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
         },
     )
+
+
+@app.get("/camera/numberPositives/{person}")
+async def count_images_pos(person: str):
+     return number_images(lambda:  controller.number_images_person_pos(person))
+
+@app.get("/camera/numberAnchors/{person}")
+async def count_images_anc(person: str):
+    return  number_images(lambda: controller.number_images_person_anc(person))
+
 @app.get("/camera/recordingstatusStream")
 async def camera_status_stream():
     async def status():
