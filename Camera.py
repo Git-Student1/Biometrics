@@ -1,7 +1,9 @@
+import asyncio
 import threading
 import uuid
+from pathlib import Path
 from typing import Callable
-
+import time
 import cv2
 import os
 
@@ -11,10 +13,12 @@ import numpy as np
 class Camera:
     def __init__(self):
         self.__camera_cap = None
-
+        self.__recording_interval = None
         self.__latest_camera_frame: np.ndarray | None = None
         self.__camera_lock = threading.Lock()
         self.__camera_title: str | None = None
+        self.__recording_task: asyncio.Task[None] | None = None
+
 
 
     def camera_is_active(self):
@@ -106,12 +110,13 @@ class Camera:
     def get_last_frame(self):
         with self.__camera_lock:
             if self.__latest_camera_frame is None:
-                raise RuntimeError("No camera frame is available yet")
+                return None
         return self.__latest_camera_frame.copy()
 
 
     def get_camera_status(self) -> dict:
         return {
+            "recording": self.__recording_task is not None,
             "active": self.camera_is_active(),
             "title": self.__camera_title,
         }
@@ -164,3 +169,59 @@ class Camera:
         # Write out anchor image
         cv2.imwrite(imgname, frame)
 
+
+    def save_current_image(self, folder_path:str):
+        self.__save_image_uuid( folder_path, self.get_last_frame())
+
+    async def start_recording(
+            self,
+            folder_path: str,
+            interval: float = 0.2,
+    ) -> None:
+        await self.stop_recording()
+
+        self.__recording_interval = interval
+
+        self.__recording_task = asyncio.create_task(
+            self.__record_images(folder_path),
+        )
+
+    async def stop_recording(self) -> None:
+        if self.__recording_task is None:
+            return
+
+        self.__recording_task.cancel()
+
+        try:
+            await self.__recording_task
+        except asyncio.CancelledError:
+            pass
+        finally:
+            self.__recording_task = None
+
+
+    async def __record_images(
+            self,
+            folder_path: str,
+    ) -> None:
+        folder = Path(folder_path)
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            while True:
+                print("Recording")
+                frame = self.get_last_frame()
+
+                if frame is not None:
+                    print("saving image")
+                    self.__save_image_uuid(
+                        str(folder),
+                        frame,
+                    )
+
+                await asyncio.sleep(
+                    self.__recording_interval,
+                )
+
+        except asyncio.CancelledError:
+            print("Recording stopped.", flush=True)
+            raise

@@ -1,6 +1,7 @@
+import asyncio
+
 import uvicorn
 from Controller import Controller
-from exceptiongroup import catch
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -49,38 +50,51 @@ def load_model(request: SelectModelRequest):
 
 @app.get("/camera/stream")
 def get_camera_stream():
-    controller.camera.prepare_cam("Cam")
-    status = controller.get_camera_status()
+    try:
+        status = controller.get_camera_status()
 
-    if not status["active"]:
-        print("No camera is active.")
-        raise HTTPException(
-            status_code=409,
-            detail="No camera interaction is active",
+        if not status["active"]:
+            print("No camera is active.")
+            raise HTTPException(
+                status_code=409,
+                detail="Server failed to access the camera.",
+            )
+
+        return StreamingResponse(
+            controller.camera_stream(),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+            headers={
+                "Cache-Control": "no-store",
+            },
         )
+    except Exception as e:
+        print(e)
 
-    return StreamingResponse(
-        controller.camera_stream(),
-        media_type="multipart/x-mixed-replace; boundary=frame",
-        headers={
-            "Cache-Control": "no-store",
-        },
-    )
 
 
 @app.get("/camera/status")
-def get_camera_status():
-    return controller.get_camera_status()
+def camera_status():
+    try:
+        status = controller.get_camera_status()
+        if not status["active"]:
+            return {"active": False, "error": "Server failed to access the camera."}
+        else:
+            return {"active": True, "error": None}
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(status_code=404, detail="Server failed to access the camera.")
+        print(e)
+
 
 
 class CameraKeyRequest(BaseModel):
     key: str
 
-class VerifyRequest(BaseModel):
+class PersonRequest(BaseModel):
     person: str
 
 @app.post("/camera/verify")
-def run_verify(request: VerifyRequest):
+def run_verify(request: PersonRequest):
     try:
         result, details = controller.do_verify(request.person)
         return {
@@ -115,6 +129,55 @@ def get_people_for_verification():
     return ({
             "people": controller.get_people_for_verification()
         })
+
+@app.post("/camera/addPositives")
+def add_positives(request: PersonRequest):
+    pass
+
+@app.post("/addPositivePerson")
+def add_positive_Person(request: PersonRequest):
+    pass
+
+@app.post("/camera/startRecording")
+async def start_recording(request: PersonRequest):
+    await controller.start_recording_pos(request.person)
+
+@app.post("/camera/stopRecording")
+async def stop_recording():
+    await controller.stop_recording()
+
+@app.get("/camera/numberPositives/{person}")
+async def count_images(person: str):
+    async def number_images():
+        while True:
+            print(str(controller.number_images_person_pos(person)))
+            yield f"data: {controller.number_images_person_pos(person)}\n\n"
+            await asyncio.sleep(0.1)
+
+    return StreamingResponse(
+        number_images(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        },
+    )
+@app.get("/camera/statusstream")
+async def camera_status_stream():
+    async def status():
+        while True:
+            yield str(controller.get_camera_status())
+
+
+    return StreamingResponse(
+        status(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        },
+    )
+
 
 # to start: activate the venv
 # then run: uvicorn main:app

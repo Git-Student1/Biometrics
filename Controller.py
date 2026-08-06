@@ -1,3 +1,6 @@
+import traceback
+from pathlib import Path
+
 from Camera import Camera
 from FaceRecognitionModel import FaceRecognitionModel
 from Biometrics import FaceRecognision
@@ -7,7 +10,14 @@ from Predictions import Predictions
 class Controller:
     def __init__(self):
         self.camera = Camera()
+        try:
+            self.camera.prepare_cam("Cam")
+        except Exception as e:
+            print("\033[31m" + str(e) + "\033[0m")
+            traceback.print_exc()
+
         self.model = FaceRecognitionModel()
+
         self.b = FaceRecognision()
         self.b.limit_gpu_usage()
         self.b.print_system_info()
@@ -52,5 +62,21 @@ class Controller:
 
 
     def get_people_for_verification(self):
-        return self.b.get_existing_people( for_training=False )
+        return self.b.get_existing_people( for_training=True )
 
+
+    async def start_recording_pos(self, person:str):
+        folder = self.b.person_path_pos(person)
+        print(f"start recording for {folder}")
+        await self.camera.start_recording(folder)
+
+    async def start_recording_anc(self, person:str):
+        folder = self.b.person_path_anc(person)
+        print(f"start recording for {folder}")
+        await self.camera.start_recording(folder)
+
+    async def stop_recording(self):
+        await self.camera.stop_recording()
+
+    def number_images_person_pos(self, person:str):
+        return  sum(1 for _ in Path(self.b.person_path_pos(person)).glob("*.jpg"))
