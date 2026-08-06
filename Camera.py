@@ -116,10 +116,11 @@ class Camera:
 
     def get_camera_status(self) -> dict:
         return {
-            "recording": self.__recording_task is not None,
             "active": self.camera_is_active(),
             "title": self.__camera_title,
         }
+
+
 
 
     def find_cap(self):
@@ -173,6 +174,10 @@ class Camera:
     def save_current_image(self, folder_path:str):
         self.__save_image_uuid( folder_path, self.get_last_frame())
 
+
+
+ # ---------------------   Recording ------------------------------
+
     async def start_recording(
             self,
             folder_path: str,
@@ -225,3 +230,14 @@ class Camera:
         except asyncio.CancelledError:
             print("Recording stopped.", flush=True)
             raise
+
+    def recording_status(self):
+        if self.__recording_task is None:
+            return {
+                "recording": False,
+
+            }
+        else :
+            return {
+                "recording": True,
+            }

@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import uvicorn
 from Controller import Controller
@@ -162,12 +163,11 @@ async def count_images(person: str):
             "Connection": "keep-alive",
         },
     )
-@app.get("/camera/statusstream")
+@app.get("/camera/recordingstatusStream")
 async def camera_status_stream():
     async def status():
         while True:
-            yield str(controller.get_camera_status())
-
+            yield f"data: {json.dumps(controller.get_camera_status())}\n\n"
 
     return StreamingResponse(
         status(),
@@ -178,6 +178,11 @@ async def camera_status_stream():
         },
     )
 
+@app.get("/camera/recordingstatus")
+async def camera_recording_status():
+    print(controller.recording_status())
+
+    return controller.recording_status()
 
 # to start: activate the venv
 # then run: uvicorn main:app
