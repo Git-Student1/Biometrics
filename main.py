@@ -154,8 +154,12 @@ async def stop_recording():
 
 def number_images(func:Callable[[], int]) -> StreamingResponse:
     async def number_images_generator():
+        last_value: int | None = None
         while True:
-            yield f"data: {func()}\n\n"
+            current_value = func()
+            if current_value != last_value:
+                last_value = current_value
+                yield f"data: {func()}\n\n"
             await asyncio.sleep(0.1)
 
     return StreamingResponse(
