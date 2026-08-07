@@ -1,4 +1,5 @@
 # Import tensorflow dependencies - Functional API
+import threading
 
 from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten, Dropout
@@ -13,7 +14,7 @@ class FaceRecognitionModel:
     def __init__(self):
         pass
 
-    def train_model(self,  train_data, test_data, img_preproc_shape):
+    def train_model(self,  train_data, test_data, img_preproc_shape, stop_event:threading.Event=None):
         def make_embedding():
             inp = Input(shape=img_preproc_shape, name='input_image')
 
@@ -104,9 +105,10 @@ class FaceRecognitionModel:
         checkpoint_dir = './training_checkpoints'
         checkpoint_prefix = os.path.join(checkpoint_dir, 'ckpt')
         checkpoint = tf.train.Checkpoint(opt=opt, siamese_model=self.siamese_model)
+
         def setup_checkpoint_folder():
             checkpoint_dir_as_path = Path(checkpoint_dir)
-            if not checkpoint_dir_as_path.exists():
+            if not checkpoint_dir_as_path.is_dir():
                 checkpoint_dir_as_path.mkdir(parents=True)
 
         def remove_checkpoints():
@@ -118,6 +120,7 @@ class FaceRecognitionModel:
             checkpoint_path = tf.train.latest_checkpoint(checkpoint_dir)
             checkpoint.restore(checkpoint_path).expect_partial()
 
+        setup_checkpoint_folder()
 
         # ## 5.3 Build Train Step Function
 
@@ -207,7 +210,7 @@ class FaceRecognitionModel:
             plt.legend()
             plt.grid()
 
-            plt.show()
+            plt.savefig("model/roc_curve.png")
 
         def plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history, test_epochs):
             import matplotlib.pyplot as plt
@@ -250,7 +253,7 @@ class FaceRecognitionModel:
             plt.ylim(0, 1)
             plt.legend()
             plt.grid(True)
-            plt.show()
+            plt.savefig("model/training_history.png")
 
         # Import metric calculations
         from tensorflow.keras.metrics import Precision, Recall
@@ -263,7 +266,7 @@ class FaceRecognitionModel:
             last_checkpoint_recall = 0
             checkpoint_patience =3
             checkpoint_without_improvement =0
-            setup_checkpoint_folder()
+
             train_precision_history = []
             train_recall_history = []
 
@@ -271,8 +274,11 @@ class FaceRecognitionModel:
             test_recall_history = []
             test_epochs = []
 
+            setup_checkpoint_folder()
+
             for epoch in range(1, EPOCHS + 1):
-                print('\n Epoch {}/{}'.format(epoch, EPOCHS))
+                epoch_info = f'Epoch {epoch}/{EPOCHS}'
+                yield epoch_info
                 progbar = tf.keras.utils.Progbar(len(data))
 
                 # Creating metric objects
@@ -281,6 +287,10 @@ class FaceRecognitionModel:
                 loss = tf.keras.metrics.Mean()
                 # Loop through each batch
                 for idx, batch in enumerate(data):
+
+                    if stop_event is not None and stop_event.is_set():
+                        return
+
                     # Run train step here
                     loss, y_pred = train_step(batch);
                     # print(y_pred)
@@ -297,7 +307,8 @@ class FaceRecognitionModel:
 
 
                 # Save checkpoints
-                if epoch % 2 == 0:
+                if epoch % 2 == 1:
+                    yield "- evaluating model -"
                     #evaluate and get test metrics
                     precision, recall =  self.__evaluate_model_precision(test_data)
                     #save test metrics
@@ -318,16 +329,17 @@ class FaceRecognitionModel:
                     else:
                         checkpoint_without_improvement+=1
                         if  checkpoint_without_improvement == checkpoint_patience and best_precision>0.7 and last_checkpoint_recall>0.3:
-                            print("Stopping training early at epoch {} as there where no further improvements".format(epoch))
-                            print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
+                            early_stopping_text = f"Stopping training early at epoch {epoch} as there where no further improvements" +"\n" + f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --"
+
+                            yield early_stopping_text
                             load_checkpoint_as_model()
                             break
-            # load last checkpoint if it is better than current model
-            final_precision, final_recall = self.__evaluate_model_precision(test_data)
-            if best_precision > final_precision or (
-                    best_precision == final_precision and last_checkpoint_recall >= final_recall):
-                print(f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --")
-                load_checkpoint_as_model()
+                    if precision == 1 and recall == 1:
+                        early_stopping_text = f"Stopping training early at epoch {epoch} as there where no further improvements" + "\n" + f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --"
+
+                        yield early_stopping_text
+                        load_checkpoint_as_model()
+                        break
             plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history,  test_epochs)
 
 
@@ -335,8 +347,9 @@ class FaceRecognitionModel:
 
         # In[ ]:
 
-        EPOCHS = 50
-        train(train_data, EPOCHS)
+        EPOCHS = 5
+        for train_update_text in train(train_data, EPOCHS):
+            yield train_update_text
 
         # # 7. Save Model
         self.save_model()
@@ -368,7 +381,7 @@ class FaceRecognitionModel:
         ca = CategoricalAccuracy()
 
         for test_input, test_val, y_true in test_data.as_numpy_iterator():
-            y_pred = self.siamese_model.predict([test_input, test_val])
+            y_pred = self.siamese_model.predict([test_input, test_val],  verbose=0)
             ca.update_state(y_true, y_pred)
             r.update_state(y_true, y_pred)
             p.update_state(y_true, y_pred)

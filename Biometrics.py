@@ -62,6 +62,7 @@ class FaceRecognision:
 
     detection_threshold = 0.5
     verification_identification_threshold = 0.5
+    limited_negatives = 1000
 
 
 
@@ -111,7 +112,7 @@ class FaceRecognision:
             os.makedirs(self.IMAGES_TO_CATEGORIZE_PATH)
 
 
-    def collect_negative_images(self):
+    def collect_negative_images(self, stop_event:threading.Event=None):
 
         # source: https://www.kaggle.com/datasets/atulanandjha/lfwpeople
         # tar file name: lfw-funneled.tgz
@@ -123,8 +124,13 @@ class FaceRecognision:
         with tarfile.open(self.lfw_tar_name, "r:gz") as tar:
             tar.extractall(folder_name)
 
+
+
         # Move negative Images to the following repository data/negative
         for directory in os.listdir(folder_name):
+            if stop_event is not None and stop_event.is_set():
+                return
+
             sub_directory = os.path.join(folder_name, directory)
 
             if not os.path.isdir(sub_directory):
@@ -296,9 +302,12 @@ class FaceRecognision:
                 return True
         return False
 
+    def print_error(self, message: str) -> None:
+        print(f"\033[91m{message}\033[0m")
 
 
-    def collect_pos_anchor_images(self):
+
+    def collect_pos_anchor_images(self, take_existing_images=False):
         cap = self.findCap()
         camere_found = cap != None
 
@@ -316,7 +325,10 @@ class FaceRecognision:
         while ask_choice:
 
             display_text = ', '.join([nr + ":" + text for nr, text in options])
-            choice = input(display_text)
+            if not take_existing_images:
+                choice = input(display_text)
+            else:
+                choice = "3"
             match choice:
                 case "1":
                     print("HINT: Images will not be saved in this program")
@@ -337,7 +349,10 @@ class FaceRecognision:
                         ask_choice = False
                 case "3":
                     if has_pre_taken_images:
+                        print("Taking existing images")
                         ask_choice = False
+                    else:
+                        self.print_error("No positive images for training found.")
 
 
     def test_images(self, anchor, positive):
@@ -350,12 +365,14 @@ class FaceRecognision:
         plt.imshow(img)
         #plt.show()
 
-    def preprocess_training_data(self):
+    def preprocess_training_data(self, take_limited:bool=True):
         # ## 3.1 Get Image Directories
         negative = tf.data.Dataset.list_files(self.NEG_PATH + '/*/*.jpg')
-        limited_negatives = 1000
-        if input(f"training-> 1: take only {limited_negatives} negatives"):
-            negative = negative.take(limited_negatives)
+
+        if take_limited:
+            negative = negative.take(self.limited_negatives)
+
+
         print(len(negative))
 
         import random
@@ -467,6 +484,12 @@ class FaceRecognision:
         for n in negative_pairs_arr[1:]:
             all_negative_pairs = all_negative_pairs.concatenate(n)
         print("negatives (with cross combining of positives)", len(all_negative_pairs))
+
+        print("NEGATIVE SPEC:")
+        print(all_negative_pairs.element_spec)
+
+        print("POSITIVE SPEC:")
+        print(all_positive_pairs.element_spec)
 
         preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
         preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
@@ -803,14 +826,62 @@ class FaceRecognision:
         # Close the image show frame
         cv2.destroyAllWindows()
 
+
+    def train_model_with_status_updates(self, stop_event:threading.Event=None):
+        """Does all required setup and then trains a new model using the current data. Also, this is a generator that once started yields the commanline outputs for another process to read."""
+        # 1.2 Prevent GPU overexertion
+        self.limit_gpu_usage()
+
+        # 1.3 Manually check dependencies and devices
+        # self.print_training_device()
+        # self.print_system_info()
+
+        # ## 1.4 Create Folder Structure
+        self.create_image_folders()
+
+        face_rec_model = FaceRecognitionModel()
+
+        yield "creating new model"
+        # # 2. Data
+
+        # # 2.1 Collect ancor and positive image samples
+        yield "- collecting positive images -"
+        self.collect_pos_anchor_images(take_existing_images=True)
+
+        # # 2.2 Collect negative image samples
+        yield"- collecting negative images -"
+        self.collect_negative_images(stop_event=stop_event)
+        print("finished collecting negative images")
+        yield"- finished collecting negative images -"
+
+        # # 3. Data preprocessing
+        # TODO: optional feature -> background removal
+        # ## 3.2 Preprocessing - Scale and Resize
+        yield "- preprocessing -"
+        img_preproc_shape = self.img_preproc_shape
+        preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data()
+
+        # ## 3.4 Build Train and Test Partition
+        # Build dataloader pipeline
+        train_data, test_data = self.build_training_and_test_partition(preprocessed_image_pairs_pos,
+                                                                       preprocessed_image_pairs_neg)
+
+        # # 4. Model Engineering
+        # ![image.png](attachment:c3f507d9-4ca4-4f6e-8283-ecef9973bcbf.png)
+        # ## 4.1 Build Embedding Layer
+        # This layer contains the logic for extracting features
+        yield "- training model -"
+        for train_update_text in face_rec_model.train_model(train_data, test_data, img_preproc_shape):
+            yield train_update_text
+
     def start(self):
 
         # 1.2 Prevent GPU overexertion
         self.limit_gpu_usage()
 
         # 1.3 Manually check dependencies and devices
-        #self.print_training_device()
-        #self.print_system_info()
+        # self.print_training_device()
+        # self.print_system_info()
 
         # ## 1.4 Create Folder Structure
         self.create_image_folders()
@@ -839,7 +910,11 @@ class FaceRecognision:
             # ## 3.2 Preprocessing - Scale and Resize
             print("- preprocessing -")
             img_preproc_shape = self.img_preproc_shape
-            preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data()
+
+            if input(f"training-> 1: take only {self.limited_negatives} negatives")=="1":
+                preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data(True)
+            else:
+                preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data(False)
 
             # ## 3.4 Build Train and Test Partition
             # Build dataloader pipeline
@@ -849,7 +924,9 @@ class FaceRecognision:
             # ![image.png](attachment:c3f507d9-4ca4-4f6e-8283-ecef9973bcbf.png)
             # ## 4.1 Build Embedding Layer
             # This layer contains the logic for extracting features
-            face_rec_model.train_model(train_data, test_data, img_preproc_shape)
+
+            for train_update_text in face_rec_model.train_model(train_data, test_data, img_preproc_shape):
+                print(train_update_text)
 
         else:
             (face_rec_model.select_model())

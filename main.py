@@ -9,8 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from fastapi.responses import StreamingResponse
 import traceback
+
+from TrainingManager import TrainingManager, TrainingAlreadyRunning, _STREAM_END
+
 app = FastAPI()
 controller = Controller()
+training_lock = asyncio.Lock()
+training_manager = TrainingManager(controller)
 
 app.add_middleware(
     CORSMiddleware,
@@ -30,6 +35,14 @@ app.add_middleware(
 def read_root():
     return {"Hello": "World"}
 
+class CameraKeyRequest(BaseModel):
+    key: str
+
+class PersonRequest(BaseModel):
+    person: str
+
+
+# ------------------------- model --------------------------------------------
 
 @app.get("/models")
 def read_models():
@@ -49,6 +62,64 @@ def load_model(request: SelectModelRequest):
         print(e)
         raise HTTPException(status_code=404, detail="Model not found..")
 
+
+@app.post("/model/training/start", status_code=202)
+async def start_training():
+    try:
+        await training_manager.start()
+    except TrainingAlreadyRunning:
+        if await training_manager.stop_is_scheduled():
+            raise HTTPException(
+                status_code=409,
+                detail="Model training is still terminating",
+            )
+
+        raise HTTPException(
+            status_code=409,
+            detail="Model training is already/still running",
+        )
+
+    return {
+        "success": True
+    }
+
+@app.get("/model/training/status")
+async def training_status():
+    running = await training_manager.is_running()
+
+    return {
+        "running": running,
+        "available": not running,
+    }
+
+@app.post("/model/training/stop")
+async def stop_training():
+    was_running = await training_manager.stop()
+    if not was_running:
+        return {
+            "success": False,
+            "details":"Model training is not running"
+        }
+    return {
+        "success": True,
+    }
+@app.get("/model/training/messages")
+async def training_events():
+
+    async def stream():
+        async for message in training_manager.messages():
+            yield f"data: {json.dumps(message)}\n\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+# --------------------------------   camera image / status --------------------------------
 
 @app.get("/camera/stream")
 def get_camera_stream():
@@ -87,50 +158,7 @@ def camera_status():
         raise HTTPException(status_code=404, detail="Server failed to access the camera.")
         print(e)
 
-
-
-class CameraKeyRequest(BaseModel):
-    key: str
-
-class PersonRequest(BaseModel):
-    person: str
-
-@app.post("/camera/verify")
-def run_verify(request: PersonRequest):
-    try:
-        result, details = controller.do_verify(request.person)
-        return {
-            "result": str(result),
-            "details": str(details)
-        }
-    except Exception as error:
-        print(error)
-        raise HTTPException(
-            status_code=409,
-            detail=str(error),
-        )
-
-
-@app.post("/camera/identify")
-def run_identify():
-    try:
-        result, details = controller.do_identify()
-        return {
-            "result": str(result),
-            "details": str(details)
-        }
-    except Exception as error:
-        traceback.print_exc()
-        raise HTTPException(
-            status_code=409,
-            detail=str(error),
-        )
-
-@app.get("/peopleForVerification")
-def get_people_for_verification():
-    return ({
-            "people": controller.get_people_for_verification()
-        })
+# --------------------------------------  pos/anc recording -------------------------------------------
 
 @app.post("/camera/addPositives")
 def add_positives(request: PersonRequest):
@@ -195,11 +223,57 @@ async def camera_status_stream():
         },
     )
 
+
+
 @app.get("/camera/recordingstatus")
 async def camera_recording_status():
     print(controller.recording_status())
 
     return controller.recording_status()
+
+
+#------------------------    verification / identification -------------------------------------
+
+
+@app.post("/camera/verify")
+def run_verify(request: PersonRequest):
+    try:
+        result, details = controller.do_verify(request.person)
+        return {
+            "result": str(result),
+            "details": str(details)
+        }
+    except Exception as error:
+        print(error)
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
+
+@app.post("/camera/identify")
+def run_identify():
+    try:
+        result, details = controller.do_identify()
+        return {
+            "result": str(result),
+            "details": str(details)
+        }
+    except Exception as error:
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=409,
+            detail=str(error),
+        )
+
+@app.get("/peopleForVerification")
+def get_people_for_verification():
+    return ({
+            "people": controller.get_people_for_verification()
+        })
+
+
+
 
 # to start: activate the venv
 # then run: uvicorn main:app

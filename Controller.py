@@ -1,5 +1,6 @@
 import traceback
 from pathlib import Path
+from threading import Event
 from unittest import result
 
 from Camera import Camera
@@ -87,3 +88,16 @@ class Controller:
 
     def recording_status(self):
         return self.camera.recording_status()
+
+    def train_model_start(self, stop_event: Event):
+        try:
+            for text in self.b.train_model_with_status_updates(stop_event):
+                if stop_event.is_set():
+                    return
+                yield text
+
+        except Exception as e:
+            traceback.print_exc()
+            print(e)
+        finally:
+            print("Controller training exited")
