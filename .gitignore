@@ -13,7 +13,9 @@ data
 training_checkpoints
 
 # local venv
-py310_biometrics
+venv
+
+
 
 # source images (should be downloaded on your own-> see README)
 lfw_funneled

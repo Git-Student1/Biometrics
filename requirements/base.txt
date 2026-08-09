@@ -1,4 +1,4 @@
-
+fastapi[standard]==0.141.1
 keras==3.12.2
 joblib==1.5.3
 scikit-learn==1.7.2

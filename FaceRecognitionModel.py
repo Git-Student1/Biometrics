@@ -352,7 +352,7 @@ class FaceRecognitionModel:
             yield train_update_text
 
         # # 7. Save Model
-        self.save_model()
+        yield self.save_model()
 
         create_roc_curve(test_data)
 
@@ -411,9 +411,9 @@ class FaceRecognitionModel:
             if not model_path.exists():
                 save_location = os.path.join(self.model_path, self.__create_model_name(i))
                 self.siamese_model.save(save_location)
-                print(f"saved model as {model_path}")
-                return
-        print("failed to save model name, too many models")
+                return f"saved model as {model_path}"
+
+        return "failed to save model name, too many models"
 
     def __create_model_name(self, version):
         return f'siamesemodelv{version}.keras'

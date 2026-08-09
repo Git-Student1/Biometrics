@@ -6,6 +6,7 @@ from unittest import result
 from Camera import Camera
 from FaceRecognitionModel import FaceRecognitionModel
 from Biometrics import FaceRecognision
+from FileManager import FileManager
 from Predictions import Predictions
 
 
@@ -63,28 +64,37 @@ class Controller:
         return result, details
 
 
-    def get_people_for_verification(self):
-        return self.b.get_existing_people( for_training=True )
+
 
 
     async def start_recording_pos(self, person:str):
-        folder = self.b.person_path_pos(person)
+        folder = FileManager.person_path_pos(person)
         print(f"start recording for {folder}")
         await self.camera.start_recording(folder)
 
-    async def start_recording_anc(self, person:str):
-        folder = self.b.person_path_anc(person)
+    async def start_recording_anc(self, person: str):
+        folder = FileManager.person_path_anc(person)
         print(f"start recording for {folder}")
         await self.camera.start_recording(folder)
+
+    async def start_recording_pred(self, person:str):
+        folder = FileManager.person_path_prediction(person)
+        print(f"start recording for {folder}")
+        await self.camera.start_recording(folder)
+
+
 
     async def stop_recording(self):
         await self.camera.stop_recording()
 
     def number_images_person_pos(self, person:str):
-        return  sum(1 for _ in Path(self.b.person_path_pos(person)).glob("*.jpg"))
+        return  FileManager.number_images_person_pos(person)
 
     def number_images_person_anc(self, person:str):
-        return  sum(1 for _ in Path(self.b.person_path_anc(person)).glob("*.jpg"))
+        return  FileManager.number_images_person_anc(person)
+
+    def number_images_person_prediction(self, person:str):
+        return FileManager.number_images_person_prediction(person)
 
     def recording_status(self):
         return self.camera.recording_status()
@@ -101,3 +111,27 @@ class Controller:
             print(e)
         finally:
             print("Controller training exited")
+
+    @staticmethod
+    def add_training_person(person:str):
+        FileManager.add_person_for_training(person)
+
+    @staticmethod
+    def add_ver_ident_person(person: str):
+        FileManager.add_person_for_ver_ident(person)
+
+    @staticmethod
+    def people_for_training():
+        return FileManager.existing_people_training()
+
+    @staticmethod
+    def people_for_prediction_qualifying():
+        return FileManager.existing_people_prediction_qualifying()
+
+    @staticmethod
+    def people_for_prediction_all():
+        return FileManager.existing_people_prediction_all()
+
+
+
+

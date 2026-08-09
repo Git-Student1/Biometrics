@@ -160,13 +160,18 @@ def camera_status():
 
 # --------------------------------------  pos/anc recording -------------------------------------------
 
-@app.post("/camera/addPositives")
-def add_positives(request: PersonRequest):
-    pass
 
-@app.post("/addPositivePerson")
-def add_positive_Person(request: PersonRequest):
-    pass
+
+
+
+@app.post("/camera/addTrainingPerson")
+def add_training_person(request: PersonRequest):
+    controller.add_training_person(request.person)
+
+
+@app.post("/camera/startRecordingPred")
+async def start_recording(request: PersonRequest):
+    await controller.start_recording_pred(request.person)
 
 @app.post("/camera/startRecordingPos")
 async def start_recording(request: PersonRequest):
@@ -208,6 +213,11 @@ async def count_images_pos(person: str):
 async def count_images_anc(person: str):
     return  number_images(lambda: controller.number_images_person_anc(person))
 
+
+@app.get("/camera/numberPredictionImgs/{person}")
+async def count_images_anc(person: str):
+    return  number_images(lambda: controller.number_images_person_prediction(person))
+
 @app.get("/camera/recordingstatusStream")
 async def camera_status_stream():
     async def status():
@@ -230,6 +240,12 @@ async def camera_recording_status():
     print(controller.recording_status())
 
     return controller.recording_status()
+
+@app.get("/people/training")
+def get_people_for_verification():
+    return ({
+            "people": controller.people_for_training()
+        })
 
 
 #------------------------    verification / identification -------------------------------------
@@ -266,11 +282,22 @@ def run_identify():
             detail=str(error),
         )
 
-@app.get("/peopleForVerification")
+@app.get("/people/prediction/qualifying")
 def get_people_for_verification():
     return ({
-            "people": controller.get_people_for_verification()
+            "people": controller.people_for_prediction_qualifying()
         })
+
+@app.get("/people/prediction/all")
+def get_people_for_verification():
+    return ({
+            "people": controller.people_for_prediction_all()
+        })
+
+@app.post("/camera/addVerIdentPerson")
+def add_ver_ident_person(request: PersonRequest):
+    controller.add_ver_ident_person(request.person)
+
 
 
 

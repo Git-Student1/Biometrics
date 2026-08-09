@@ -216,7 +216,7 @@ class FaceRecognision:
     def directories_in_path(self, path):
         return sorted([str(p) for p in path.iterdir() if p.is_dir()])
 
-    def get_existing_people(self, for_training=True):
+    def existing_people(self, for_training=True):
         if for_training:
             paths = self.get_existing_people_paths_pos()
         else:
@@ -228,7 +228,7 @@ class FaceRecognision:
         person: str = None
         while person is None:
             # compile possible choices of adding person and choosing exsting people
-            people = self.get_existing_people(for_training)
+            people = self.existing_people(for_training)
             if allow_adding:
                 person_list_string = "0: add new person\n"
             else:
@@ -294,7 +294,7 @@ class FaceRecognision:
 
 
     def __contains_previously_taken_images(self):
-        people = self.get_existing_people()
+        people = self.existing_people()
         for person in people:
             pos_path = Path(self.person_path_pos(person))
             anc_path = Path(self.person_path_anc(person))
@@ -379,7 +379,7 @@ class FaceRecognision:
 
         NEGATIVES_PER_ANCHOR = 3
 
-        people = self.get_existing_people()
+        people = self.existing_people()
 
         anchors_arr = []
         positive_pairs_arr = []
@@ -430,7 +430,7 @@ class FaceRecognision:
 
         print("- Creating positive image pairs - ")
         print("-- Name, number of positives, number of anchors  -- ")
-        for person in self.get_existing_people():
+        for person in self.existing_people():
             anchor_dir = Path(self.person_path_anc(person))
             anchor_files = list(anchor_dir.glob("*.jpg"))
             positive_dir = Path(self.person_path_pos(person))
