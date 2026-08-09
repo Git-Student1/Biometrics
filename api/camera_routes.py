@@ -1,10 +1,10 @@
 import json
-from collections.abc import Callable
 import asyncio
 from api.schemas import PersonRequest
 from dependencies import controller
 from fastapi import  HTTPException, APIRouter
 from fastapi.responses import StreamingResponse
+import traceback
 
 
 router = APIRouter(
@@ -40,7 +40,6 @@ def get_camera_stream():
         print(e)
 
 
-
 @router.get("/status")
 def camera_status():
     try:
@@ -54,15 +53,8 @@ def camera_status():
         raise HTTPException(status_code=404, detail="Server failed to access the camera.")
         print(e)
 
-# --------------------------------------  pos/anc recording -------------------------------------------
+# -------------------------------------- recording -------------------------------------------
 
-
-
-
-
-@router.post("/addTrainingPerson")
-def add_training_person(request: PersonRequest):
-    controller.add_training_person(request.person)
 
 
 @router.post("/startRecordingPred")
@@ -81,38 +73,6 @@ async def start_recording(request: PersonRequest):
 async def stop_recording():
     await controller.stop_recording()
 
-def number_images(func:Callable[[], int]) -> StreamingResponse:
-    async def number_images_generator():
-        last_value: int | None = None
-        while True:
-            current_value = func()
-            if current_value != last_value:
-                last_value = current_value
-                yield f"data: {func()}\n\n"
-            await asyncio.sleep(0.1)
-
-    return StreamingResponse(
-        number_images_generator(),
-        media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-        },
-    )
-
-
-@router.get("/numberPositives/{person}")
-async def count_images_pos(person: str):
-     return number_images(lambda:  controller.number_images_person_pos(person))
-
-@router.get("/numberAnchors/{person}")
-async def count_images_anc(person: str):
-    return  number_images(lambda: controller.number_images_person_anc(person))
-
-
-@router.get("/numberPredictionImgs/{person}")
-async def count_images_anc(person: str):
-    return  number_images(lambda: controller.number_images_person_prediction(person))
 
 @router.get("/recordingstatusStream")
 async def camera_status_stream():
@@ -171,8 +131,6 @@ def run_identify():
             detail=str(error),
         )
 
-@router.post("/addVerIdentPerson")
-def add_ver_ident_person(request: PersonRequest):
-    controller.add_ver_ident_person(request.person)
+
 
 
