@@ -117,7 +117,7 @@ sudo apt-get install python3-tk
 2. Extract/Unzip the zip into the Biometrics folder. 
 3. Afterwards convert the tar into a folder that should be called "lfw_funneled". In that folder should be more folders with images of different people.
 
-![img_1.png](img_1.png)
+![img_1.png](assets/img_1.png)
 
 - For the mentioned unzipped dataset you can use the following:
 ```bash
@@ -160,7 +160,7 @@ python3 Biometrics.py
 ```
 HINT: If you see an iamge like that during verification or identification, ignore it, it will disappear on its own, when the program is ready.
 
-![img.png](img.png)
+![img.png](assets/img.png)
 
 ### How the program works
 
@@ -170,11 +170,11 @@ HINT: If you see an iamge like that during verification or identification, ignor
 
 Simple activity diagram:
 
-![img_2.png](img_2.png)
+![img_2.png](assets/img_2.png)
 
 More detailed activity diagram:
 
-![img_3.png](img_3.png)
+![img_3.png](assets/img_3.png)
 
 **Usage Hints:**
 
@@ -515,7 +515,7 @@ Recall: 0.0 Precision: 0.0
 FalseNegatives: 332.0  FalsePositives: 0.0
 TrueNegatives: 4666.0  TruePositives: 0.0
 
-![img_4.png](img_4.png)
+![img_4.png](assets/img_4.png)
 
 
 ### Verification and identification (using model siamesemodelv7.keras)
@@ -552,8 +552,8 @@ So I added .repeat() to the positive dataset, taking the same about of the posit
 
 
 A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison:
-![img_5.png](img_5.png)
-![img_6.png](img_6.png)
+![img_5.png](assets/img_5.png)
+![img_6.png](assets/img_6.png)
 
 Still even this cannot compare to model `siamesemodelv7.keras`, the best run so far. 
 
