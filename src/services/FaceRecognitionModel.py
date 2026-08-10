@@ -2,7 +2,7 @@
 import threading
 
 import numpy as np
-from FileManager import FileManager
+from src.services.FileManager import FileManager
 from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten, Dropout
 import tensorflow as tf

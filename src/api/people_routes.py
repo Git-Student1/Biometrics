@@ -1,12 +1,12 @@
 import asyncio
 from collections.abc import Callable
-from api.schemas import PersonRequest
-from dependencies import controller
+from src.api.schemas import PersonRequest
+from src.dependencies import controller
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 
-from TrainingManager import TrainingManager
+from src.services.TrainingManager import TrainingManager
 training_manager = TrainingManager(controller)
 
 

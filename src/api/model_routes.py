@@ -1,13 +1,13 @@
 
 import json
-from dependencies import controller
+from src.dependencies import controller
 from fastapi import HTTPException, APIRouter
 from pydantic import BaseModel
 from fastapi.responses import StreamingResponse
 
 
 
-from TrainingManager import TrainingManager, TrainingAlreadyRunning
+from src.services.TrainingManager import TrainingManager, TrainingAlreadyRunning
 
 training_manager = TrainingManager(controller)
 

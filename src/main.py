@@ -1,19 +1,11 @@
-import asyncio
-import json
 
-import uvicorn
-from Controller import Controller
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
-import traceback
-
-from TrainingManager import TrainingManager, TrainingAlreadyRunning, _STREAM_END
-
-from api.model_routes import router as model_router
-from api.camera_routes import router as camera_router
-from api.people_routes import router as people_router
+from src.api.model_routes import router as model_router
+from src.api.camera_routes import router as camera_router
+from src.api.people_routes import router as people_router
 
 app = FastAPI()
 

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
-from Biometrics import FaceRecognision
-from FileManager import FileManager
+from src.services.Biometrics import FaceRecognision
+from src.services.FileManager import FileManager
 
 
 class Predictions:

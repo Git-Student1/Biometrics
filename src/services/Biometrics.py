@@ -7,15 +7,12 @@
 import sys
 import threading
 
-from FileManager import FileManager
+
 from tensorflow.python.data.experimental.ops.testing import sleep
 from tensorflow.python.keras.saving.save import load_model
-
-from FaceRecognitionModel import FaceRecognitionModel
-
 print(sys.executable)
 
-
+from src.services.FileManager import FileManager
 
 # Import dependencies
 import cv2

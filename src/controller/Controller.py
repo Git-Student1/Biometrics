@@ -1,11 +1,11 @@
 import traceback
 from threading import Event
 
-from Camera import Camera
-from FaceRecognitionModel import FaceRecognitionModel
-from Biometrics import FaceRecognision
-from FileManager import FileManager
-from Predictions import Predictions
+from src.services.Camera import Camera
+from src.services.FaceRecognitionModel import FaceRecognitionModel
+from src.services.Biometrics import FaceRecognision
+from src.services.FileManager import FileManager
+from src.services.Predictions import Predictions
 
 
 class Controller:

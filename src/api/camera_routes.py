@@ -1,7 +1,6 @@
 import json
-import asyncio
-from api.schemas import PersonRequest
-from dependencies import controller
+from src.api.schemas import PersonRequest
+from src.dependencies import controller
 from fastapi import  HTTPException, APIRouter
 from fastapi.responses import StreamingResponse
 import traceback
