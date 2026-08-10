@@ -7,6 +7,7 @@
 import sys
 import threading
 
+from FileManager import FileManager
 from tensorflow.python.data.experimental.ops.testing import sleep
 from tensorflow.python.keras.saving.save import load_model
 
@@ -33,23 +34,6 @@ import tensorflow as tf
 
 class FaceRecognision:
 
-
-    POS_PATH = os.path.join('data', 'positive')
-    NEG_PATH = os.path.join('data', 'negative')
-    ANC_PATH = os.path.join('data', 'anchor')
-
-    VER_IDENT_PATH = os.path.join('data', 'people')
-
-    POS_EXAMPLE_PATH = os.path.join('data', 'positive_example')
-    ANC_EXAMPLE_PATH = os.path.join('data', 'anchor_example')
-    TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
-
-    IMAGES_TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
-
-    lfw_tar_name = "lfw-funneled.tgz"
-    lfw_folder_name = "lfw_funneled"
-
-
     img_postproc_width = 100
     img_postproc_height = 100
     img_preproc_shape = (img_postproc_height, img_postproc_width, 3)
@@ -60,9 +44,8 @@ class FaceRecognision:
 
 
 
-    def __init__(self):
-        self.identification_folder =  self.VER_IDENT_PATH
-        self.verification_folder = None
+    def __init__(self, file_manager:FileManager):
+        self.file_manager = file_manager
 
     def print_system_info(self):
         # Check correct dependency setup and if GPU is recognised
@@ -96,14 +79,14 @@ class FaceRecognision:
 
 
     def create_image_folders(self):
-        if not os.path.isdir(self.POS_PATH):
-            os.makedirs(self.POS_PATH)
-        if not os.path.isdir(self.NEG_PATH):
-            os.makedirs(self.NEG_PATH)
-        if not os.path.isdir(self.ANC_PATH):
-            os.makedirs(self.ANC_PATH)
-        if not os.path.isdir(self.IMAGES_TO_CATEGORIZE_PATH):
-            os.makedirs(self.IMAGES_TO_CATEGORIZE_PATH)
+        if not os.path.isdir(self.file_manager.POS_PATH):
+            os.makedirs(self.file_manager.POS_PATH)
+        if not os.path.isdir(self.file_manager.NEG_PATH):
+            os.makedirs(self.file_manager.NEG_PATH)
+        if not os.path.isdir(self.file_manager.ANC_PATH):
+            os.makedirs(self.file_manager.ANC_PATH)
+        if not os.path.isdir(self.file_manager.IMAGES_TO_CATEGORIZE_PATH):
+            os.makedirs(self.file_manager.IMAGES_TO_CATEGORIZE_PATH)
 
 
     def collect_negative_images(self, stop_event:threading.Event=None):
@@ -113,12 +96,10 @@ class FaceRecognision:
         # unpack negative Images
         # Uncompress Tar GZ Labelled Faces in the Wild Dataset
 
-        folder_name = self.lfw_folder_name
+        folder_name = self.file_manager.lfw_folder_name
 
-        with tarfile.open(self.lfw_tar_name, "r:gz") as tar:
+        with tarfile.open(self.file_manager.lfw_tar_name, "r:gz") as tar:
             tar.extractall(folder_name)
-
-
 
         # Move negative Images to the following repository data/negative
         for directory in os.listdir(folder_name):
@@ -132,113 +113,43 @@ class FaceRecognision:
 
             for file in os.listdir(sub_directory):
                 EX_PATH = os.path.join(folder_name, directory, file)
-                NEW_PATH = os.path.join(self.NEG_PATH, file)
+                NEW_PATH = os.path.join(self.file_manager.NEG_PATH, file)
                 file = Path(NEW_PATH)
                 if not file.exists():
                     os.replace(EX_PATH, NEW_PATH)
 
 
 
-    # Establish a connection to the webcam
-
-
-    def clear_folder_of_jpg(self, folder):
-        # stopping accidential deletion of my example anc and pos images
-        if "example" in folder:
-            return
-
-        for filename in os.listdir(folder):
-            if filename.lower().endswith((".jpg", ".jpeg")):
-                file_path = os.path.join(folder, filename)
-                os.remove(file_path)
-        print("Deleted all JPG/JPEG files in:", folder)
-
-    def ask_clear_images(self):
-        ask_choice = True
-        while (ask_choice):
-            choice = input("Chose a number-> 1: keep previous images, 2: clear previous images")
-            match choice:
-                case "1":
-                    ask_choice = False
-                case "2":
-                    self.clear_folder_of_jpg(self.ANC_PATH)
-                    self.clear_folder_of_jpg(self.POS_PATH)
-
-    def get_existing_people_paths_pos(self):
-        path = Path(f"{self.POS_PATH}")
-        return  self.directories_in_path(path)
-
-    def get_existing_people_paths_ver_ident(self):
-        path = Path(f"{self.VER_IDENT_PATH}")
-        if not path.exists():
-            path.mkdir(parents=True)
-        return  self.directories_in_path(path)
 
 
 
-    def directories_in_path(self, path):
-        return sorted([str(p) for p in path.iterdir() if p.is_dir()])
-
-    def existing_people(self, for_training=True):
-        if for_training:
-            paths = self.get_existing_people_paths_pos()
-        else:
-            paths = self.get_existing_people_paths_ver_ident()
-        return [p.split("/")[len(p.split("/")) - 1] for p in paths]
-
-
+    def existing_people_training(self):
+        return self.file_manager.existing_people_training()
 
 
     def person_path_pos(self, person):
-        return f"{self.POS_PATH}/{person}"
-
-    def person_path_ver_ident(self, person):
-        return f"{self.VER_IDENT_PATH}/{person}"
+        return self.file_manager.person_path_pos(person)
 
     def person_path_anc(self, person):
-        return f"{self.ANC_PATH}/{person}"
+        return self.file_manager.person_path_anc(person)
 
+    def person_path_ver_ident(self, person):
+        return self.file_manager.person_path_prediction(person)
 
-    def add_person_for_ver_ident(self):
-        name = input("Input the name or id of the person you want to add: ")
-        folder = self.person_path_ver_ident(name)
-        path = Path(folder)
-        if not path.exists():
-            path.mkdir(parents=True)
-        return name
-
-    def add_person_for_training(self):
-        name = input("Input the name or id of the person you want to add: ")
-        pos_path = self.person_path_pos(name)
-        anc_path = self.person_path_anc(name)
-
-        pos_folder = Path(pos_path)
-        if not pos_folder.exists():
-            pos_folder.mkdir(parents=True)
-        else:
-            print("pos folder for person already exists")
-
-        anc_folder = Path(anc_path)
-        if not anc_folder.exists():
-            anc_folder.mkdir(parents=True)
-        else:
-            print("anc folder for person already exists")
-
-        return name
 
 
     def __contains_previously_taken_images(self):
-        people = self.existing_people()
+        people = self.existing_people_training()
         for person in people:
-            pos_path = Path(self.person_path_pos(person))
-            anc_path = Path(self.person_path_anc(person))
+            pos_path = self.person_path_pos(person)
+            anc_path = self.person_path_anc(person)
             if pos_path.is_dir() and anc_path.is_dir() and list(pos_path.glob("*.jpg")) and list(anc_path.glob("*.jpg")):
                 return True
         return False
 
-    def print_error(self, message: str) -> None:
+    @staticmethod
+    def print_error(message: str) -> None:
         print(f"\033[91m{message}\033[0m")
-
 
 
     def checking_for_pos_anc_images(self):
@@ -253,7 +164,7 @@ class FaceRecognision:
 
     def preprocess_training_data(self, take_limited:bool=True):
         # ## 3.1 Get Image Directories
-        negative = tf.data.Dataset.list_files(self.NEG_PATH + '/*/*.jpg')
+        negative = tf.data.Dataset.list_files(self.file_manager.NEG_PATH + '/*/*.jpg')
 
         if take_limited:
             negative = negative.take(self.limited_negatives)
@@ -265,7 +176,7 @@ class FaceRecognision:
 
         NEGATIVES_PER_ANCHOR = 3
 
-        people = self.existing_people()
+        people = self.existing_people_training()
 
         anchors_arr = []
         positive_pairs_arr = []
@@ -275,8 +186,8 @@ class FaceRecognision:
         person_anchors = {}
 
         for person in people:
-            person_anchors[person] = list(Path(self.person_path_anc(person)).glob("*.jpg"))
-            person_positives[person] = list(Path(self.person_path_pos(person)).glob("*.jpg"))
+            person_anchors[person] = list(self.person_path_anc(person).glob("*.jpg"))
+            person_positives[person] = list(self.person_path_pos(person).glob("*.jpg"))
             negative_pairs_arr = []
 
         for anchor_person in people:
@@ -316,18 +227,18 @@ class FaceRecognision:
 
         print("- Creating positive image pairs - ")
         print("-- Name, number of positives, number of anchors  -- ")
-        for person in self.existing_people():
-            anchor_dir = Path(self.person_path_anc(person))
+        for person in self.existing_people_training():
+            anchor_dir = self.person_path_anc(person)
             anchor_files = list(anchor_dir.glob("*.jpg"))
-            positive_dir = Path(self.person_path_pos(person))
+            positive_dir = self.person_path_pos(person)
             positive_files = list(positive_dir.glob("*.jpg"))
 
             if not anchor_files or not positive_files:
                 print(f"Skipping {person}: no anchor or positive images found.")
                 continue
 
-            anchor = tf.data.Dataset.list_files(self.person_path_anc(person) + '/*.jpg')
-            positive = tf.data.Dataset.list_files(self.person_path_pos(person)+ '/*.jpg')
+            anchor = tf.data.Dataset.list_files(str(self.person_path_anc(person)) + '/*.jpg')
+            positive = tf.data.Dataset.list_files(str(self.person_path_pos(person))+ '/*.jpg')
             #self.test_images()
 
             # ## 3.3 Create Labelled Dataset
@@ -444,21 +355,15 @@ class FaceRecognision:
 
 
 
-    def write_captured_ver_ident_image(self, input_img_name, frame):
-        cv2.imwrite(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name), frame)
-
-
-
+    def write_captured_ver_ident_image(self, frame):
+        cv2.imwrite(self.file_manager.to_categorize_image(), frame)
 
 
 
     def preprocess_training_data_with_status_updates(self, stop_event:threading.Event=None, status_callback=None):
         """Does all required setup and then trains a new model using the current data. Also, this is a generator that once started yields the commanline outputs for another process to read."""
 
-        def update_status(message):
-            if status_callback is not None:
-                status_callback(message)
-
+        yield "- setup -"
 
         # 1.2 Prevent GPU overexertion
         self.limit_gpu_usage()
@@ -470,9 +375,8 @@ class FaceRecognision:
         # ## 1.4 Create Folder Structure
         self.create_image_folders()
 
-        face_rec_model = FaceRecognitionModel()
 
-        yield "creating new model"
+
         # # 2. Data
 
         # # 2.1 Collect ancor and positive image samples
@@ -483,7 +387,6 @@ class FaceRecognision:
         yield"- collecting negative images -"
         self.collect_negative_images(stop_event=stop_event)
         print("finished collecting negative images")
-        yield"- finished collecting negative images -"
 
         # # 3. Data preprocessing
         # TODO: optional feature -> background removal

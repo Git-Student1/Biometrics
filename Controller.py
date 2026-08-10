@@ -5,6 +5,7 @@ from Camera import Camera
 from FaceRecognitionModel import FaceRecognitionModel
 from Biometrics import FaceRecognision
 from FileManager import FileManager
+from Predictions import Predictions
 
 
 class Controller:
@@ -16,12 +17,13 @@ class Controller:
             print("\033[31m" + str(e) + "\033[0m")
             traceback.print_exc()
 
-        self.model = FaceRecognitionModel()
+        self.model = FaceRecognitionModel(FileManager)
 
-        self.b = FaceRecognision()
-        self.b.limit_gpu_usage()
-        self.b.print_system_info()
-        self.b.print_training_device()
+        self.preprocessor = FaceRecognision(FileManager)
+        self.preprocessor.limit_gpu_usage()
+        self.preprocessor.print_system_info()
+        self.preprocessor.print_training_device()
+        self.prediction = Predictions(model=self.model.get_model(), file_manager=FileManager, preprocessor=self.preprocessor)
 
 
     def get_models(self):
@@ -40,24 +42,20 @@ class Controller:
         return self.camera.execute_camera_key(key)
 
     def do_identify(self):
-        image = "input_image.jpg"
         frame = self.camera.get_last_frame()
-        self.b.write_captured_ver_ident_image(image, frame)
-        result, details =  self.model.identify( detection_threshold=0.5, identification_threshold=0.5,
-                               input_img_name=image)
+        self.preprocessor.write_captured_ver_ident_image(frame)
+        result, details =  self.prediction.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5)
         return result, details
 
 
     def do_verify(self, person:str):
-        image = "input_image.jpg"
         frame = self.camera.get_last_frame()
-        self.b.write_captured_ver_ident_image(image, frame)
+        self.preprocessor.write_captured_ver_ident_image(frame)
 
         # compiling path for persons comparison images
-        self.b.verification_folder = self.b.person_path_ver_ident(person)
+        self.preprocessor.verification_folder = self.preprocessor.person_path_ver_ident(person)
 
-        result, details = self.model.verify( detection_threshold=0.5,  verification_threshold=0.5,
-                               input_img_name=image)
+        result, details = self.prediction.verify( self.model.get_model(), person, detection_threshold=0.5,  verification_threshold=0.5)
         return result, details
 
 
@@ -98,11 +96,11 @@ class Controller:
 
     def train_model_start(self, stop_event: Event):
         try:
-
-            train_data, test_data = yield from (self.b.preprocess_training_data_with_status_updates(stop_event))
+            # "yield from" lets me yield the values from the generator and also lets me return the final values the method produces
+            train_data, test_data = yield from (self.preprocessor.preprocess_training_data_with_status_updates(stop_event))
 
             yield "- training model -"
-            for train_update_text in self.model.train_model(train_data, test_data, self.b.img_preproc_shape):
+            for train_update_text in self.model.train_model(train_data, test_data, self.preprocessor.img_preproc_shape):
                 if stop_event.is_set():
                     return
                 yield train_update_text

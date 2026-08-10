@@ -11,6 +11,7 @@ class FileManager:
     POS_EXAMPLE_PATH = os.path.join('data', 'positive_example')
     ANC_EXAMPLE_PATH = os.path.join('data', 'anchor_example')
     TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
+    TO_CATEGORIZE_IMAGE_NAME = "input_image.jpg"
 
     IMAGES_TO_CATEGORIZE_PATH = os.path.join('data', 'to_categorize')
 
@@ -21,15 +22,15 @@ class FileManager:
     #------------------------- base paths --------------------------------
 
     @classmethod
-    def person_path_pos(cls, person):
+    def person_path_pos(cls, person:str):
         return Path(cls.POS_PATH, person)
 
     @classmethod
-    def person_path_anc(cls, person):
+    def person_path_anc(cls, person:str):
         return Path(cls.ANC_PATH, person)
 
     @classmethod
-    def person_path_prediction(cls, person):
+    def person_path_prediction(cls, person:str):
         return Path(cls.PREDICTION_PATH, person)
 
 
@@ -133,3 +134,16 @@ class FileManager:
     @classmethod
     def number_images_person_prediction(cls, person:str):
         return  cls.number_images_folder(cls.person_path_prediction(person))
+
+
+    @staticmethod
+    def clear_folder_of_jpg(folder):
+        for filename in os.listdir(folder):
+            if filename.lower().endswith((".jpg", ".jpeg")):
+                file_path = os.path.join(folder, filename)
+                os.remove(file_path)
+        print("Deleted all JPG/JPEG files in:", folder)
+
+    @classmethod
+    def to_categorize_image(cls):
+        return Path(cls.TO_CATEGORIZE_PATH, cls.TO_CATEGORIZE_IMAGE_NAME)
