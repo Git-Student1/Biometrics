@@ -3,12 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
-from src.services.SetUpAndPreprocessing import SetUpAndPreprocessing
+from src.services.ModelDataPreprocessing import ModelDataPreprocessing
 from src.services.FileManager import FileManager
 
 
 class Predictions:
-    def __init__(self, model, file_manager: FileManager, preprocessor:SetUpAndPreprocessing):
+    def __init__(self, model, file_manager: type[FileManager], preprocessor:ModelDataPreprocessing):
         self.model = model
         self.file_manager = file_manager
         self.preprocessor = preprocessor

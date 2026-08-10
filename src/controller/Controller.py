@@ -1,9 +1,10 @@
 import traceback
 from threading import Event
 
+from src.services.ModelDataPreprocessing import ModelDataPreprocessing
+from src.services.TrainingSetup import TrainingSetup
 from src.services.Camera import Camera
 from src.services.FaceRecognitionModel import FaceRecognitionModel
-from src.services.SetUpAndPreprocessing import SetUpAndPreprocessing
 from src.services.FileManager import FileManager
 from src.services.Predictions import Predictions
 
@@ -17,12 +18,10 @@ class Controller:
             print("\033[31m" + str(e) + "\033[0m")
             traceback.print_exc()
 
+        self.training_setup = TrainingSetup(file_manager=FileManager)
         self.model = FaceRecognitionModel(FileManager)
 
-        self.preprocessor = SetUpAndPreprocessing(FileManager)
-        self.preprocessor.limit_gpu_usage()
-        self.preprocessor.print_system_info()
-        self.preprocessor.print_training_device()
+        self.preprocessor = ModelDataPreprocessing(FileManager)
         self.prediction = Predictions(model=self.model.get_model(), file_manager=FileManager, preprocessor=self.preprocessor)
 
 
@@ -94,7 +93,10 @@ class Controller:
     def train_model_start(self, stop_event: Event):
         try:
             # "yield from" lets me yield the values from the generator and also lets me return the final values the method produces
-            train_data, test_data = yield from (self.preprocessor.preprocess_training_data_with_status_updates(stop_event))
+            yield from (self.training_setup.setup(stop_event))
+            train_data, test_data = yield from (self.preprocessor.preprocess_training_data())
+            print(train_data)
+            print(test_data)
 
             yield "- training model -"
             for train_update_text in self.model.train_model(train_data, test_data, self.preprocessor.img_preproc_shape):

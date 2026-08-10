@@ -13,7 +13,7 @@ from pathlib import Path
 class FaceRecognitionModel:
     siamese_model = None
     model_path = "model"
-    def __init__(self, file_manager:FileManager):
+    def __init__(self, file_manager:type[FileManager]):
         self.file_manager = file_manager
 
 
@@ -343,6 +343,8 @@ class FaceRecognitionModel:
                         yield early_stopping_text
                         load_checkpoint_as_model()
                         break
+            yield f"-- Best Epoch: {best_epoch}. Epoch will be loaded. --"
+            load_checkpoint_as_model()
             plot_training_success(train_precision_history, train_recall_history, test_precision_history, test_recall_history,  test_epochs)
 
 
