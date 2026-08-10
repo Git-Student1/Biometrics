@@ -3,12 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
-from src.services.Biometrics import FaceRecognision
+from src.services.SetUpAndPreprocessing import SetUpAndPreprocessing
 from src.services.FileManager import FileManager
 
 
 class Predictions:
-    def __init__(self, model, file_manager: FileManager, preprocessor:FaceRecognision):
+    def __init__(self, model, file_manager: FileManager, preprocessor:SetUpAndPreprocessing):
         self.model = model
         self.file_manager = file_manager
         self.preprocessor = preprocessor

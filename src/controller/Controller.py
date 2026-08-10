@@ -3,7 +3,7 @@ from threading import Event
 
 from src.services.Camera import Camera
 from src.services.FaceRecognitionModel import FaceRecognitionModel
-from src.services.Biometrics import FaceRecognision
+from src.services.SetUpAndPreprocessing import SetUpAndPreprocessing
 from src.services.FileManager import FileManager
 from src.services.Predictions import Predictions
 
@@ -19,7 +19,7 @@ class Controller:
 
         self.model = FaceRecognitionModel(FileManager)
 
-        self.preprocessor = FaceRecognision(FileManager)
+        self.preprocessor = SetUpAndPreprocessing(FileManager)
         self.preprocessor.limit_gpu_usage()
         self.preprocessor.print_system_info()
         self.preprocessor.print_training_device()
@@ -51,9 +51,6 @@ class Controller:
     def do_verify(self, person:str):
         frame = self.camera.get_last_frame()
         self.preprocessor.write_captured_ver_ident_image(frame)
-
-        # compiling path for persons comparison images
-        self.preprocessor.verification_folder = self.preprocessor.person_path_ver_ident(person)
 
         result, details = self.prediction.verify( self.model.get_model(), person, detection_threshold=0.5,  verification_threshold=0.5)
         return result, details

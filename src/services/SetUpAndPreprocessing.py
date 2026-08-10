@@ -29,7 +29,7 @@ import tensorflow as tf
 
 # #
 
-class FaceRecognision:
+class SetUpAndPreprocessing:
 
     img_postproc_width = 100
     img_postproc_height = 100
@@ -75,7 +75,7 @@ class FaceRecognision:
             tf.config.experimental.set_memory_growth(gpu, True)
 
 
-    def create_image_folders(self):
+    def __create_image_folders(self):
         if not os.path.isdir(self.file_manager.POS_PATH):
             os.makedirs(self.file_manager.POS_PATH)
         if not os.path.isdir(self.file_manager.NEG_PATH):
@@ -86,7 +86,7 @@ class FaceRecognision:
             os.makedirs(self.file_manager.IMAGES_TO_CATEGORIZE_PATH)
 
 
-    def collect_negative_images(self, stop_event:threading.Event=None):
+    def __collect_negative_images(self, stop_event:threading.Event=None):
 
         # source: https://www.kaggle.com/datasets/atulanandjha/lfwpeople
         # tar file name: lfw-funneled.tgz
@@ -120,26 +120,21 @@ class FaceRecognision:
 
 
 
-    def existing_people_training(self):
+    def __existing_people_training(self):
         return self.file_manager.existing_people_training()
 
 
-    def person_path_pos(self, person):
+    def __person_path_pos(self, person):
         return self.file_manager.person_path_pos(person)
 
-    def person_path_anc(self, person):
+    def __person_path_anc(self, person):
         return self.file_manager.person_path_anc(person)
 
-    def person_path_ver_ident(self, person):
-        return self.file_manager.person_path_prediction(person)
-
-
-
     def __contains_previously_taken_images(self):
-        people = self.existing_people_training()
+        people = self.__existing_people_training()
         for person in people:
-            pos_path = self.person_path_pos(person)
-            anc_path = self.person_path_anc(person)
+            pos_path = self.__person_path_pos(person)
+            anc_path = self.__person_path_anc(person)
             if pos_path.is_dir() and anc_path.is_dir() and list(pos_path.glob("*.jpg")) and list(anc_path.glob("*.jpg")):
                 return True
         return False
@@ -149,7 +144,7 @@ class FaceRecognision:
         print(f"\033[91m{message}\033[0m")
 
 
-    def checking_for_pos_anc_images(self):
+    def __checking_for_pos_anc_images(self):
         has_pre_taken_images = self.__contains_previously_taken_images()
         if has_pre_taken_images:
             print("Taking existing images")
@@ -159,7 +154,7 @@ class FaceRecognision:
             raise RuntimeError(err_text)
 
 
-    def preprocess_training_data(self, take_limited:bool=True):
+    def __preprocess_training_data(self, take_limited:bool=True):
         # ## 3.1 Get Image Directories
         negative = tf.data.Dataset.list_files(self.file_manager.NEG_PATH + '/*/*.jpg')
 
@@ -173,7 +168,7 @@ class FaceRecognision:
 
         NEGATIVES_PER_ANCHOR = 3
 
-        people = self.existing_people_training()
+        people = self.__existing_people_training()
 
         anchors_arr = []
         positive_pairs_arr = []
@@ -183,8 +178,8 @@ class FaceRecognision:
         person_anchors = {}
 
         for person in people:
-            person_anchors[person] = list(self.person_path_anc(person).glob("*.jpg"))
-            person_positives[person] = list(self.person_path_pos(person).glob("*.jpg"))
+            person_anchors[person] = list(self.__person_path_anc(person).glob("*.jpg"))
+            person_positives[person] = list(self.__person_path_pos(person).glob("*.jpg"))
             negative_pairs_arr = []
 
         for anchor_person in people:
@@ -224,18 +219,18 @@ class FaceRecognision:
 
         print("- Creating positive image pairs - ")
         print("-- Name, number of positives, number of anchors  -- ")
-        for person in self.existing_people_training():
-            anchor_dir = self.person_path_anc(person)
+        for person in self.__existing_people_training():
+            anchor_dir = self.__person_path_anc(person)
             anchor_files = list(anchor_dir.glob("*.jpg"))
-            positive_dir = self.person_path_pos(person)
+            positive_dir = self.__person_path_pos(person)
             positive_files = list(positive_dir.glob("*.jpg"))
 
             if not anchor_files or not positive_files:
                 print(f"Skipping {person}: no anchor or positive images found.")
                 continue
 
-            anchor = tf.data.Dataset.list_files(str(self.person_path_anc(person)) + '/*.jpg')
-            positive = tf.data.Dataset.list_files(str(self.person_path_pos(person))+ '/*.jpg')
+            anchor = tf.data.Dataset.list_files(str(self.__person_path_anc(person)) + '/*.jpg')
+            positive = tf.data.Dataset.list_files(str(self.__person_path_pos(person)) + '/*.jpg')
             #self.test_images()
 
             # ## 3.3 Create Labelled Dataset
@@ -285,8 +280,8 @@ class FaceRecognision:
         print("POSITIVE SPEC:")
         print(all_positive_pairs.element_spec)
 
-        preprocessed_image_pairs_neg = all_negative_pairs.map(self.preprocess_twin)
-        preprocessed_image_pairs_pos = all_positive_pairs.map(self.preprocess_twin)
+        preprocessed_image_pairs_neg = all_negative_pairs.map(self.__preprocess_twin)
+        preprocessed_image_pairs_pos = all_positive_pairs.map(self.__preprocess_twin)
 
         preprocessed_image_pairs_pos = preprocessed_image_pairs_pos.repeat().take(round(len(preprocessed_image_pairs_neg)/2))
         return preprocessed_image_pairs_pos, preprocessed_image_pairs_neg
@@ -306,11 +301,11 @@ class FaceRecognision:
 
         return img
 
-    def preprocess_twin(self, input_img, validation_img, label):
+    def __preprocess_twin(self, input_img, validation_img, label):
         return (self.preprocess_image(input_img), self.preprocess_image(validation_img), label)
 
 
-    def build_training_and_test_partition(self, preprocessed_image_pairs_pos, preprocessed_image_pairs_neg):
+    def __build_training_and_test_partition(self, preprocessed_image_pairs_pos, preprocessed_image_pairs_neg):
         def shuffle_and_cache(preprocessed_image_pairs):
             preprocessed_image_pairs = preprocessed_image_pairs.cache()
             # full-length shuffle super important!
@@ -332,19 +327,19 @@ class FaceRecognision:
         train_percentage = .7
         test_percentage = 1 - train_percentage
 
-        def take_training_data(preprocessed_image_pairs):
+        def __take_training_data(preprocessed_image_pairs):
             return preprocessed_image_pairs.take(round(len(preprocessed_image_pairs) * train_percentage))
 
-        def take_test_data(preprocessed_image_pairs):
+        def __take_test_data(preprocessed_image_pairs):
             return preprocessed_image_pairs.skip(round(len(preprocessed_image_pairs) * train_percentage))
 
         # Training partition
-        train_data = take_training_data(preprocessed_image_pairs_pos).concatenate(take_test_data(preprocessed_image_pairs_neg))
+        train_data = __take_training_data(preprocessed_image_pairs_pos).concatenate(__take_test_data(preprocessed_image_pairs_neg))
         train_data = train_data.batch(bach_size)
         train_data = train_data.prefetch(prefetch_size)
 
         # Testing partition
-        test_data = take_test_data(preprocessed_image_pairs_pos).concatenate(take_test_data(preprocessed_image_pairs_neg))
+        test_data = __take_test_data(preprocessed_image_pairs_pos).concatenate(__take_test_data(preprocessed_image_pairs_neg))
         test_data = test_data.batch(bach_size)
         test_data = test_data.prefetch(prefetch_size)
 
@@ -370,7 +365,7 @@ class FaceRecognision:
         # self.print_system_info()
 
         # ## 1.4 Create Folder Structure
-        self.create_image_folders()
+        self.__create_image_folders()
 
 
 
@@ -378,11 +373,11 @@ class FaceRecognision:
 
         # # 2.1 Collect ancor and positive image samples
         yield "- collecting positive images -"
-        self.checking_for_pos_anc_images()
+        self.__checking_for_pos_anc_images()
 
         # # 2.2 Collect negative image samples
         yield"- collecting negative images -"
-        self.collect_negative_images(stop_event=stop_event)
+        self.__collect_negative_images(stop_event=stop_event)
         print("finished collecting negative images")
 
         # # 3. Data preprocessing
@@ -390,12 +385,12 @@ class FaceRecognision:
         # ## 3.2 Preprocessing - Scale and Resize
         yield "- preprocessing -"
         img_preproc_shape = self.img_preproc_shape
-        preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.preprocess_training_data()
+        preprocessed_image_pairs_pos, preprocessed_image_pairs_neg = self.__preprocess_training_data()
 
         # ## 3.4 Build Train and Test Partition
         # Build dataloader pipeline
-        train_data, test_data = self.build_training_and_test_partition(preprocessed_image_pairs_pos,
-                                                                       preprocessed_image_pairs_neg)
+        train_data, test_data = self.__build_training_and_test_partition(preprocessed_image_pairs_pos,
+                                                                         preprocessed_image_pairs_neg)
 
         return train_data, test_data
         # # 4. Model Engineering

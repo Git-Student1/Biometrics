@@ -310,7 +310,7 @@ class FaceRecognitionModel:
 
 
                 # Save checkpoints
-                if epoch % 2 == 1:
+                if epoch % 2 == 1 or epoch==EPOCHS:
                     yield "- evaluating model -"
                     #evaluate and get test metrics
                     precision, recall =  self.__evaluate_model_precision(test_data)
