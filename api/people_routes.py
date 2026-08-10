@@ -70,7 +70,6 @@ def number_images(func:Callable[[], int]) -> StreamingResponse:
         },
     )
 
-
 @router.get("/numberPositives/{person}")
 async def count_images_pos(person: str):
      return number_images(lambda:  controller.number_images_person_pos(person))

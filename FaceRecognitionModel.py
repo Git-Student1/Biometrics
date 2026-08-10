@@ -1,6 +1,8 @@
 # Import tensorflow dependencies - Functional API
 import threading
 
+import numpy as np
+from FileManager import FileManager
 from tensorflow.keras.models import Model
 from tensorflow.keras.layers import Layer, Conv2D, Dense, MaxPooling2D, Input, Flatten, Dropout
 import tensorflow as tf
@@ -458,6 +460,124 @@ class FaceRecognitionModel:
             raise RuntimeError(f"Invalid model selection. Choose one of the given numbers only. You gave: '{model_choice}'")
     def get_model(self):
         return self.siamese_model
+
+
+
+    def verify(self, detection_threshold, verification_threshold, input_img_name) -> tuple[str, [str]]:
+        # Build results array
+
+        results = []
+        input_img = self.preprocess_image(os.path.join(self.TO_CATEGORIZE_PATH, input_img_name))
+
+        for image in tf.data.Dataset.list_files(os.path.join(self.verification_folder,'*.jpg')):
+            validation_img = self.preprocess_image(image)
+
+            # Make Predictions
+            result = self.model.predict(list(np.expand_dims([input_img, validation_img], axis=1)))
+            results.append(result)
+
+        # Detection Threshold: Metric above which a prediciton is considered positive
+        detection = np.sum(np.array(results) > detection_threshold)
+
+        # Verification Threshold: Proportion of positive predictions / total positive samples
+        verification = detection / len(os.listdir(self.verification_folder))
+        verified = verification > verification_threshold
+        return verified, results
+
+    def identify(self,
+    detection_threshold: float,
+    identification_threshold: float,
+    input_img_name: str,
+    ) -> tuple[str, dict]:
+
+        identification_path = Path(FileManager.PREDICTION_PATH)
+        if not identification_path.is_dir():
+            raise FileNotFoundError(f"Lookup directory not found: {identification_path}")
+
+        # path image for identification
+        input_path = Path(
+            self.TO_CATEGORIZE_PATH,
+            input_img_name,
+        )
+        if not input_path.is_file():
+            raise FileNotFoundError(f"Input image not found: {input_path}")
+        input_img = self.preprocess_image(str(input_path))
+        class_scores = {}
+        valid_extensions = {".jpg", ".jpeg", ".png"}
+        # Each directory in lookup_path represents one person/class.
+        class_directories = sorted(
+            directory
+            for directory in identification_path.iterdir()
+            if directory.is_dir()
+        )
+        if not class_directories:
+            raise ValueError(f"No class directories found in folder: {identification_path}")
+
+        for class_directory in class_directories:
+            ident_image_paths = sorted(
+                image_path
+                for image_path in class_directory.iterdir()
+                if image_path.is_file()
+                and image_path.suffix.lower() in valid_extensions
+            )
+
+            # Ignore empty class directories.
+            if not ident_image_paths:
+                continue
+
+            predictions = []
+
+            for ident_image_path in ident_image_paths:
+                ident_img = self.preprocess_image(str(ident_image_path))
+                # Add a batch dimension to both images.
+                prediction = self.model.predict(list(np.expand_dims([input_img, ident_img], axis=1)))
+                # Convert outputs such as [[0.92]] to a Python float.
+                similarity = float(np.asarray(prediction).squeeze())
+                predictions.append(similarity)
+
+            predictions_array = np.asarray(predictions, dtype=np.float32)
+
+            positive_matches = int(
+                np.sum(predictions_array > detection_threshold)
+            )
+
+            # Proportion of this class's lookup images that matched.
+            match_ratio = positive_matches / len(predictions)
+
+            class_scores[class_directory.name] = {
+                "predictions": predictions,
+                "positive_matches": positive_matches,
+                "total_images": len(predictions),
+                "match_ratio": float(match_ratio),
+                "mean_similarity": float(np.mean(predictions_array)),
+                "max_similarity": float(np.max(predictions_array)),
+            }
+
+        if not class_scores:
+            raise ValueError(
+                f"No matches were found under: {identification_path}"
+            )
+
+            # Select the class with the greatest match ratio. Mean similarity acts as
+            # a tie-breaker when multiple classes have the same match ratio.
+        best_class = max(
+            class_scores,
+            key=lambda class_name: (
+                class_scores[class_name]["match_ratio"],
+                class_scores[class_name]["mean_similarity"],
+            ),
+        )
+
+        best_score = class_scores[best_class]["match_ratio"]
+
+        predicted_class = (
+            best_class
+            if best_score > identification_threshold
+            else None
+        )
+
+        return predicted_class, class_scores
+
 
 
 # Siamese L1 Distance class

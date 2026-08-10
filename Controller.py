@@ -1,13 +1,10 @@
 import traceback
-from pathlib import Path
 from threading import Event
-from unittest import result
 
 from Camera import Camera
 from FaceRecognitionModel import FaceRecognitionModel
 from Biometrics import FaceRecognision
 from FileManager import FileManager
-from Predictions import Predictions
 
 
 class Controller:
@@ -46,7 +43,7 @@ class Controller:
         image = "input_image.jpg"
         frame = self.camera.get_last_frame()
         self.b.write_captured_ver_ident_image(image, frame)
-        result, details =  self.b.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5,
+        result, details =  self.model.identify( detection_threshold=0.5, identification_threshold=0.5,
                                input_img_name=image)
         return result, details
 
@@ -59,7 +56,7 @@ class Controller:
         # compiling path for persons comparison images
         self.b.verification_folder = self.b.person_path_ver_ident(person)
 
-        result, details = self.b.verify(self.model.get_model(), detection_threshold=0.5,  verification_threshold=0.5,
+        result, details = self.model.verify( detection_threshold=0.5,  verification_threshold=0.5,
                                input_img_name=image)
         return result, details
 
@@ -101,11 +98,14 @@ class Controller:
 
     def train_model_start(self, stop_event: Event):
         try:
-            for text in self.b.train_model_with_status_updates(stop_event):
+
+            train_data, test_data = yield from (self.b.preprocess_training_data_with_status_updates(stop_event))
+
+            yield "- training model -"
+            for train_update_text in self.model.train_model(train_data, test_data, self.b.img_preproc_shape):
                 if stop_event.is_set():
                     return
-                yield text
-
+                yield train_update_text
         except Exception as e:
             traceback.print_exc()
             print(e)
