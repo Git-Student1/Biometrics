@@ -44,7 +44,7 @@ class TrainingSetup:
             a = tf.random.normal((8000, 8000))
             b = tf.random.normal((8000, 8000))
             c = tf.matmul(a, b)
-        print("Result device:", c.device)
+        print("Training device:", c.device)
 
 
     @staticmethod
@@ -131,8 +131,6 @@ class TrainingSetup:
 
     def setup(self, stop_event:threading.Event):
         yield "- setup -"
-        # 1.2 Prevent GPU overexertion
-        self.limit_gpu_usage()
 
         # 1.3 Manually check dependencies and devices
         # self.print_training_device()

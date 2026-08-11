@@ -24,6 +24,10 @@ class Controller:
         self.preprocessor = ModelDataPreprocessing(FileManager)
         self.prediction = Predictions(model=self.model.get_model(), file_manager=FileManager, preprocessor=self.preprocessor)
 
+        self.training_setup.limit_gpu_usage()
+        self.training_setup.print_system_info()
+        self.training_setup.print_training_device()
+
 
     def get_models(self):
         return self.model.get_models()

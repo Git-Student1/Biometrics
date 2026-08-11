@@ -129,3 +129,9 @@ class TrainingManager:
                 break
 
             yield message
+
+    async def is_aborting(self) -> bool:
+        async with self._state_lock:
+            if self._current_run is None:
+                return False
+            return self._current_run.stop_event.is_set()

@@ -59,10 +59,11 @@ async def start_training():
 @router.get("/training/status")
 async def training_status():
     running = await training_manager.is_running()
+    aborting = await training_manager.is_aborting()
 
     return {
-        "running": running,
-        "available": not running,
+        "isTraining": running,
+        "isAborting": aborting,
     }
 
 @router.post("/training/stop")
@@ -81,7 +82,9 @@ async def training_events():
 
     async def stream():
         async for message in training_manager.messages():
+            print("stream", message)
             yield f"data: {json.dumps(message)}\n\n"
+        yield "data: done\n\n"
 
     return StreamingResponse(
         stream(),
