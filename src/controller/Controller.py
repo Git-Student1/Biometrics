@@ -97,7 +97,11 @@ class Controller:
     def train_model_start(self, stop_event: Event):
         try:
             # "yield from" lets me yield the values from the generator and also lets me return the final values the method produces
+            if stop_event.is_set():
+                return
             yield from (self.training_setup.setup(stop_event))
+            if stop_event.is_set():
+                return
             train_data, test_data = yield from (self.preprocessor.preprocess_training_data())
             print(train_data)
             print(test_data)
