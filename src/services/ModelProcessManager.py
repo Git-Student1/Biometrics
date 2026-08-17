@@ -8,35 +8,35 @@ from dataclasses import dataclass
 _STREAM_END = object()
 
 
-class TrainingAlreadyRunning(Exception):
+class ProcessAlreadyRunning(Exception):
     pass
 
 
 @dataclass
-class TrainingRun:
+class ProcessRun:
     queue: asyncio.Queue
     stop_event: threading.Event
     task: asyncio.Task | None = None
 
 
-class TrainingManager:
-    def __init__(self, controller):
-        self._controller = controller
+class ModelProcessManager:
+    def __init__(self, fn):
+        self._fn = fn
 
         # This lock only protects access to _current_run.
         # It is NOT held for the whole duration of training.
         self._state_lock = asyncio.Lock()
-        self._current_run: TrainingRun | None = None
+        self._current_run: ProcessRun | None = None
 
-    async def start(self) -> TrainingRun:
+    async def start(self) -> ProcessRun:
         """
         Atomically start training or raise TrainingAlreadyRunning.
         """
 
         async with self._state_lock:
             if self._current_run is not None:
-                raise TrainingAlreadyRunning
-            run = TrainingRun(
+                raise ProcessAlreadyRunning
+            run = ProcessRun(
                 queue=asyncio.Queue(),
                 stop_event=threading.Event(),
             )
@@ -50,17 +50,17 @@ class TrainingManager:
             )
             return run
 
-    async def _execute_training(self, run: TrainingRun) -> None:
+    async def _execute_training(self, run: ProcessRun) -> None:
         """
         Owns the complete lifetime of the actual training thread.
         """
 
         loop = asyncio.get_running_loop()
         def worker() -> None:
-            for message in self._controller.train_model_start(run.stop_event):
+            for message in self._fn(run.stop_event):
                 loop.call_soon_threadsafe(
                     run.queue.put_nowait,
-                    str(message),
+                    message,
                 )
         try:
             # having it as an asouconous taks is already nice, but we also do not want to block our async event loop.

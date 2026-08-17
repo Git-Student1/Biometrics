@@ -35,7 +35,16 @@ class Predictions:
         # Verification Threshold: Proportion of positive predictions / total positive samples
         verification = detection / len(os.listdir(person_folder_str))
         verified = verification > verification_threshold
-        return verified, results
+        summary = {
+            "verification": verification,
+            "matches": int(detection),
+            "total": len(results),
+            "average_score": float(np.mean(results)),
+            "min_score": float(np.min(results)),
+            "max_score": float(np.max(results)),
+        }
+
+        return verified, summary
 
     def identify(self, model,
                  detection_threshold: float,
@@ -95,13 +104,15 @@ class Predictions:
             match_ratio = positive_matches / len(predictions)
 
             class_scores[class_directory.name] = {
-                "predictions": predictions,
-                "positive_matches": positive_matches,
-                "total_images": len(predictions),
+                "type":"person_eval",
+                "person": class_directory.name,
+                "matches": f"{positive_matches}/{len(predictions)}",
                 "match_ratio": float(match_ratio),
                 "mean_similarity": float(np.mean(predictions_array)),
                 "max_similarity": float(np.max(predictions_array)),
             }
+            yield class_directory.name
+            yield class_scores[class_directory.name]
 
         if not class_scores:
             raise ValueError(
@@ -126,5 +137,5 @@ class Predictions:
             else None
         )
 
-        return predicted_class, class_scores
+        return predicted_class
 

@@ -44,11 +44,14 @@ class Controller:
     def execute_camera_key(self, key:str):
         return self.camera.execute_camera_key(key)
 
-    def do_identify(self):
+    def do_identify(self, stop_event: Event):
         frame = self.camera.get_last_frame()
         self.preprocessor.write_captured_ver_ident_image(frame)
-        result, details =  self.prediction.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5)
-        return result, details
+        result =  yield from (self.prediction.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5))
+        yield {
+            "type":"result",
+            "person":result
+        }
 
 
     def do_verify(self, person:str):

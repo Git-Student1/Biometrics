@@ -1,4 +1,6 @@
 import json
+
+from src.services.ModelProcessManager import ModelProcessManager
 from src.api.schemas import PersonRequest
 from src.dependencies import controller
 from fastapi import  HTTPException, APIRouter
@@ -98,6 +100,7 @@ async def camera_recording_status():
 
 
 #------------------------    verification / identification -------------------------------------
+prediction_manager = ModelProcessManager(controller.do_identify)
 
 
 @router.post("/verify")
@@ -116,15 +119,15 @@ def run_verify(request: PersonRequest):
         )
 
 @router.post("/identify")
-def run_identify():
+async def run_identify():
     try:
-        result, details = controller.do_identify()
+        await prediction_manager.start()
+        running = await prediction_manager.is_running()
         return {
-            "result": str(result),
-            "details": str(details)
+            "success": running
         }
     except Exception as error:
-        traceback.print_exc()
+        print(error)
         raise HTTPException(
             status_code=409,
             detail=str(error),
@@ -132,4 +135,19 @@ def run_identify():
 
 
 
+@router.get("/identify/messages")
+def run_identify():
+    async def ident_gen():
+        async for result in prediction_manager.messages():
+            yield f"data: {json.dumps(result)}\n\n"
+        yield f"data: done"
+
+    return StreamingResponse(
+        ident_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 

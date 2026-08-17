@@ -6,8 +6,8 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 
-from src.services.TrainingManager import TrainingManager
-training_manager = TrainingManager(controller)
+from src.services.ModelProcessManager import ModelProcessManager
+training_manager = ModelProcessManager(controller)
 
 
 router = APIRouter(
