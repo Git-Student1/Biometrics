@@ -47,11 +47,8 @@ class Controller:
     def do_identify(self, stop_event: Event):
         frame = self.camera.get_last_frame()
         self.preprocessor.write_captured_ver_ident_image(frame)
-        result =  yield from (self.prediction.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5))
-        yield {
-            "type":"result",
-            "person":result
-        }
+        yield from (self.prediction.identify(self.model.get_model(), detection_threshold=0.5, identification_threshold=0.5))
+
 
 
     def do_verify(self, person:str):

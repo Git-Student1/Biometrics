@@ -3,8 +3,15 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
+from src.dataClasses.PredictionTypes import PersonEvaluationResult, IdentificationResult, PersonProgress
 from src.services.ModelDataPreprocessing import ModelDataPreprocessing
 from src.services.FileManager import FileManager
+
+
+
+
+
+
 
 
 class Predictions:
@@ -86,13 +93,19 @@ class Predictions:
 
             predictions = []
 
-            for ident_image_path in ident_image_paths:
+            for index, ident_image_path in enumerate(ident_image_paths):
                 ident_img = self.preprocessor.preprocess_image(str(ident_image_path))
                 # Add a batch dimension to both images.
                 prediction = model.predict(list(np.expand_dims([input_img, ident_img], axis=1)))
                 # Convert outputs such as [[0.92]] to a Python float.
                 similarity = float(np.asarray(prediction).squeeze())
                 predictions.append(similarity)
+
+                yield PersonProgress(
+                    person=class_directory.name,
+                    total=len(ident_image_paths),
+                    analyzed=index
+                )
 
             predictions_array = np.asarray(predictions, dtype=np.float32)
 
@@ -103,15 +116,13 @@ class Predictions:
             # Proportion of this class's lookup images that matched.
             match_ratio = positive_matches / len(predictions)
 
-            class_scores[class_directory.name] = {
-                "type":"person_eval",
-                "person": class_directory.name,
-                "matches": f"{positive_matches}/{len(predictions)}",
-                "match_ratio": float(match_ratio),
-                "mean_similarity": float(np.mean(predictions_array)),
-                "max_similarity": float(np.max(predictions_array)),
-            }
-            yield class_directory.name
+            class_scores[class_directory.name] = PersonEvaluationResult(
+                person=class_directory.name,
+                matches= f"{positive_matches}/{len(predictions)}",
+                match_ratio= float(match_ratio),
+                mean_similarity= float(np.mean(predictions_array)),
+                max_similarity=float(np.max(predictions_array)),
+            )
             yield class_scores[class_directory.name]
 
         if not class_scores:
@@ -124,12 +135,12 @@ class Predictions:
         best_class = max(
             class_scores,
             key=lambda class_name: (
-                class_scores[class_name]["match_ratio"],
-                class_scores[class_name]["mean_similarity"],
+                class_scores[class_name].match_ratio,
+                class_scores[class_name].mean_similarity,
             ),
         )
 
-        best_score = class_scores[best_class]["match_ratio"]
+        best_score = class_scores[best_class].match_ratio
 
         predicted_class = (
             best_class
@@ -137,5 +148,6 @@ class Predictions:
             else None
         )
 
-        return predicted_class
-
+        yield IdentificationResult(
+            person=predicted_class
+        )

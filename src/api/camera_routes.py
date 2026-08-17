@@ -1,7 +1,11 @@
 import json
 
+from pydantic import BaseModel
+from src.dataClasses.PredictionTypes import PredictionMessage, PersonEvaluationResult, IdentificationResult, \
+    PersonProgress
 from src.services.ModelProcessManager import ModelProcessManager
-from src.api.schemas import PersonRequest
+from src.api.schemas import PersonRequest, PersonEvaluationResponse, IdentificationResultResponse, \
+    PersonProgressResponse
 from src.dependencies import controller
 from fastapi import  HTTPException, APIRouter
 from fastapi.responses import StreamingResponse
@@ -138,8 +142,10 @@ async def run_identify():
 @router.get("/identify/messages")
 def run_identify():
     async def ident_gen():
-        async for result in prediction_manager.messages():
-            yield f"data: {json.dumps(result)}\n\n"
+        async for message in prediction_manager.messages():
+            response = to_api_response(message)
+
+            yield f"data: {response.model_dump_json()}\n\n"
         yield f"data: done"
 
     return StreamingResponse(
@@ -151,3 +157,36 @@ def run_identify():
         },
     )
 
+
+def to_api_response(
+    message: PredictionMessage,
+) -> BaseModel:
+
+
+    # In pythons match case construct "match message: case PersonEvaluationResult()"  checks if message is of type PersonEvaluationResult. It does not create a new object. That is actually pretty neet.
+    match message:
+        case PersonEvaluationResult():
+            return PersonEvaluationResponse(
+                person=message.person,
+                matches=message.matches,
+                match_ratio=message.match_ratio,
+                mean_similarity=message.mean_similarity,
+                max_similarity=message.max_similarity,
+            )
+
+        case IdentificationResult():
+            return IdentificationResultResponse(
+                person=message.person,
+            )
+
+        case PersonProgress():
+            return PersonProgressResponse(
+                person=message.person,
+                total=message.total,
+                analysed=message.analyzed,
+            )
+
+        case _:
+            raise TypeError(
+                f"Unsupported prediction message: {type(message)}"
+            )
