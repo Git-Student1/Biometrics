@@ -3,7 +3,8 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
-from src.dataClasses.PredictionTypes import PersonEvaluationResult, IdentificationResult, PersonProgress
+from src.dataClasses.PredictionTypes import PersonEvaluationResult, IdentificationResult, PersonProgress, \
+    VerificationResult
 from src.services.ModelDataPreprocessing import ModelDataPreprocessing
 from src.services.FileManager import FileManager
 
@@ -28,13 +29,19 @@ class Predictions:
         input_img = self.preprocessor.preprocess_image(str(self.file_manager.to_categorize_image()))
 
         person_folder_str = self.file_manager.person_path_prediction(person)
+        files = tf.data.Dataset.list_files(os.path.join(person_folder_str, '*.jpg'))
 
-        for image in tf.data.Dataset.list_files(os.path.join(person_folder_str, '*.jpg')):
+        for index, image in enumerate(files):
             validation_img = self.preprocessor.preprocess_image(image)
 
             # Make Predictions
             result = model.predict(list(np.expand_dims([input_img, validation_img], axis=1)))
             results.append(result)
+            yield PersonProgress(
+                person=person,
+                total=len(files),
+                analyzed=index,
+            )
 
         # Detection Threshold: Metric above which a prediciton is considered positive
         detection = np.sum(np.array(results) > detection_threshold)
@@ -42,16 +49,17 @@ class Predictions:
         # Verification Threshold: Proportion of positive predictions / total positive samples
         verification = detection / len(os.listdir(person_folder_str))
         verified = verification > verification_threshold
-        summary = {
-            "verification": verification,
-            "matches": int(detection),
-            "total": len(results),
-            "average_score": float(np.mean(results)),
-            "min_score": float(np.min(results)),
-            "max_score": float(np.max(results)),
-        }
 
-        return verified, summary
+        yield PersonEvaluationResult(
+            person=person,
+            matches=f"{int(detection)}/{len(results)}",
+            match_ratio=len(results)/int(detection),
+            mean_similarity=float(np.mean(results)),
+            max_similarity=float(np.max(results)))
+
+        yield VerificationResult(
+            isThatPerson=verified
+        )
 
     def identify(self, model,
                  detection_threshold: float,

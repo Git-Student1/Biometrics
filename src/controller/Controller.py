@@ -51,12 +51,12 @@ class Controller:
 
 
 
-    def do_verify(self, person:str):
+    def do_verify(self, person:str, stop_event: Event):
         frame = self.camera.get_last_frame()
         self.preprocessor.write_captured_ver_ident_image(frame)
 
-        result, details = self.prediction.verify( self.model.get_model(), person, detection_threshold=0.5,  verification_threshold=0.5)
-        return result, details
+        yield from (self.prediction.verify( self.model.get_model(), person, detection_threshold=0.5,  verification_threshold=0.5))
+
 
 
 

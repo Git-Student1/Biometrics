@@ -9,7 +9,7 @@ from fastapi.responses import StreamingResponse
 
 from src.services.ModelProcessManager import ModelProcessManager, ProcessAlreadyRunning
 
-training_manager = ModelProcessManager(controller.train_model_start)
+training_manager = ModelProcessManager()
 
 
 router = APIRouter(
@@ -39,7 +39,7 @@ def load_model(request: SelectModelRequest):
 @router.post("/training/start", status_code=202)
 async def start_training():
     try:
-        await training_manager.start()
+        await training_manager.start(controller.train_model_start)
     except ProcessAlreadyRunning:
         if await training_manager.stop_is_scheduled():
             raise HTTPException(

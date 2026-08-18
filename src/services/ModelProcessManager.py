@@ -1,3 +1,4 @@
+from typing import Callable
 
 import asyncio
 import threading
@@ -20,15 +21,14 @@ class ProcessRun:
 
 
 class ModelProcessManager:
-    def __init__(self, fn):
-        self._fn = fn
+    def __init__(self):
 
         # This lock only protects access to _current_run.
         # It is NOT held for the whole duration of training.
         self._state_lock = asyncio.Lock()
         self._current_run: ProcessRun | None = None
 
-    async def start(self) -> ProcessRun:
+    async def start(self, task:Callable[[threading.Event],None]) -> ProcessRun:
         """
         Atomically start training or raise TrainingAlreadyRunning.
         """
@@ -45,19 +45,19 @@ class ModelProcessManager:
             # prevent synchronous training from blocking other http requests
             # manage this training job independently from the current HTTP handler
             run.task = asyncio.create_task(
-                self._execute_training(run),
+                self._execute_task(run, task),
                 name="model-training",
             )
             return run
 
-    async def _execute_training(self, run: ProcessRun) -> None:
+    async def _execute_task(self, run: ProcessRun, task:Callable[[threading.Event],None]) -> None:
         """
         Owns the complete lifetime of the actual training thread.
         """
 
         loop = asyncio.get_running_loop()
         def worker() -> None:
-            for message in self._fn(run.stop_event):
+            for message in task(run.stop_event):
                 loop.call_soon_threadsafe(
                     run.queue.put_nowait,
                     message,

@@ -15,6 +15,10 @@ class PersonEvaluationResult:
 class IdentificationResult:
     person: str
 
+@dataclass
+class VerificationResult:
+    isThatPerson: bool
+
 
 @dataclass
 class PersonProgress:

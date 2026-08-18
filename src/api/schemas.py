@@ -24,6 +24,12 @@ class IdentificationResultResponse(BaseModel):
     person: str
 
 
+class VerificationResultResponse(BaseModel):
+    type: Literal["result"] = "result"
+    isThatPerson: bool
+
+
+
 class PersonProgressResponse(BaseModel):
     type: Literal["progress"] = "person_progress"
     person: str
