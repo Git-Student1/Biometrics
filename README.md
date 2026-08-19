@@ -453,6 +453,7 @@ I mostly followed the architecture specified in the paper -  I added an addition
 | 5     | Flattening Layer                                       | -       | -      | No                        | -                   |
 | 6     | Dropout Layer with a dropout rate of 0.3               | -       | -      | No                        | -                   |
 | 7     | 4096x1 Fully connected feature layer                   | -       | -      | No                        | Sigmoid             |
+
 The ReLU activation function is used as it is computationally efficient activation function reducing the training time to a minimum. 
 Total params: 38,960,448 (148.62 MB)
 Trainable params: 38,960,448 (148.62 MB)
@@ -466,7 +467,8 @@ Non-trainable params: 0 (0.00 B)
 | embedding (Functional)        | (None, 4096)              |      38,960,448 | input_img[0][0]          |
 | l1_dist (L1Dist)              | (1, None, 4096)           |               0 | embedding[0][0]          |
 | dense_1 (Dense)               | (1, None, 1)              |           4,097 | l1_dist[0][0]            |
- Total params: 38,964,545 (148.64 MB)
+ 
+Total params: 38,964,545 (148.64 MB)
  Trainable params: 38,964,545 (148.64 MB)
  Non-trainable params: 0 (0.00 B)
 

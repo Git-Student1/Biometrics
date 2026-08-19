@@ -23,7 +23,6 @@ lfw-funneled.*
 
 #models
 model/*
-#!model/siamesemodelv7.keras
 
 # some other local folders and files
 cuda*
