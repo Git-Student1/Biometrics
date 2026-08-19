@@ -58,7 +58,8 @@
 
 
 ## About
-This project was set up using the paper "Siamese Neural Networks for One-shot Image Recognition"(by Gregory Koch, Richard Zemel and Ruslan Salakhutdinov) and nicknocknacks face verification project and tutorial (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
+This is the backend part of the program. You can find the frontend for this project here: https://github.com/Git-Student1/Biometrics_Frontend
+
 
 The code lets you train a face-recognition model and use it for verification and identification. You can use a trained model for verification and identification of cases not seen by the model during training making it exceptionally flexible. 
 
@@ -66,7 +67,12 @@ The program is optimized for computers with an nvidea graphics card but it can a
 
 Depending on the use-cases false-positives or false-negatives can be worse. In the case of a unlocking a screen you face id false positives would be worse. The accommodate that example the programs favors precision over recall. 
 
+This project was set up using the paper "Siamese Neural Networks for One-shot Image Recognition"(by Gregory Koch, Richard Zemel and Ruslan Salakhutdinov) and nicknocknacks face verification project and tutorial (https://github.com/nicknochnack/FaceRecognition/tree/main) as a reference.
+
 I switched from a jupyter-notebook to python files as the python-opencv imshow does not work in WSL together with a jupyter kernal, causing the program to crash without error.   
+I also changed this part to be a server used by a fronted to improve usability and visualizations for the user. 
+
+
 
 ## Getting started
 ### As a Docker container
@@ -156,7 +162,7 @@ EOF
 
 #### Start program
 ```bash
-python3 Biometrics.py
+uvicorn src.main:app
 ```
 HINT: If you see an iamge like that during verification or identification, ignore it, it will disappear on its own, when the program is ready.
 
@@ -164,17 +170,7 @@ HINT: If you see an iamge like that during verification or identification, ignor
 
 ### How the program works
 
-**In green: where the user can interact with the system.**
-
-**In black/gray: where the program runs on its own.**
-
-Simple activity diagram:
-
-![img_2.png](assets/img_2.png)
-
-More detailed activity diagram:
-
-![img_3.png](assets/img_3.png)
+This program acts as a backend. After you successfully started the program you also need to start the frontend which you can find here https://github.com/Git-Student1/Biometrics_Frontend
 
 **Usage Hints:**
 
@@ -552,6 +548,7 @@ So I added .repeat() to the positive dataset, taking the same about of the posit
 
 
 A balanced dataset caused a much higher recall and precision as the model was not only just rejecting the comparison:
+
 ![img_5.png](assets/img_5.png)
 ![img_6.png](assets/img_6.png)
 
