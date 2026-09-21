@@ -52,7 +52,7 @@ def camera_status():
     try:
         status = controller.get_camera_status()
         if not status["active"]:
-            return {"active": False, "error": "Server failed to access the camera."}
+            return {"active": False, "error": "Server failed to access the camera. \n Image recording unavailable."}
         else:
             return {"active": True, "error": None}
     except Exception as e:
