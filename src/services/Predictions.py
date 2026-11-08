@@ -53,7 +53,7 @@ class Predictions:
         yield PersonEvaluationResult(
             person=person,
             matches=f"{int(detection)}/{len(results)}",
-            match_ratio=len(results)/int(detection),
+            match_ratio=int(detection)/len(results),
             mean_similarity=float(np.mean(results)),
             max_similarity=float(np.max(results)))
 

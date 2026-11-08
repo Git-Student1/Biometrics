@@ -56,7 +56,6 @@
 - python version: 3.10-3.13
 
 
-
 ## About
 This is the backend part of the program. You can find the frontend for this project here: https://github.com/Git-Student1/Biometrics_Frontend
 
@@ -76,32 +75,7 @@ I also changed this part to be a server used by a fronted to improve usability a
 
 ## Getting started
 ### As a Docker container
-Pull the container maehl/face_recognition from docker hub. 
-
-Then run this in the console to start a docker container.
-```bash
-devices=()
-
-for dev in /dev/video{0..10}; do
-  [ -e "$dev" ] && devices+=(--device="$dev:$dev")
-done
-
-docker run --rm -it --gpus all \
-  "${devices[@]}" \
-  -e DISPLAY="$DISPLAY" \
-  -e WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
-  -e XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-  -e XAUTHORITY=/tmp/.Xauthority \
-  -v "${XAUTHORITY:-$HOME/.Xauthority}:/tmp/.Xauthority:ro" \
-  -v /tmp/.X11-unix:/tmp/.X11-unix \
-  -v /mnt/wslg:/mnt/wslg \
-  maehl/face_recognition
-```
-
-HINT: In case you want to copy the trained model somewhere else you will need to extract it manually, 
-as there is currently no export function provided by the program. 
-In that case it might be better to run the code further below. 
-
+Currently, no guide available
 ### As source code
 
 #### 1. Setup Git Repo
@@ -189,7 +163,9 @@ docker build -t face_recognition .
 
 
 
-## Running on Windows (using WSL)
+## Running on Windows (using WSL) instead of Linux
+I strongly recommend to run project on a Linux system so that you can skip all this additional setup required in windows. If you only have a windows machine available read the following guide. 
+
 The main issue concerning the use of tensorflow on a windows operating system is, that tensorflow only supports gpu usage for fast training in windows until version 2.10 as described here https://www.tensorflow.org/install/pip#windows-native. 
 To circumvent that, I used Windows WSL2 (´Linux subsystem in windows) as it supports the newest tensorflow version. 
 As GPU usage can speed up model training by a major degree this guide explains the entire process of setting the project up in windows WSL. 

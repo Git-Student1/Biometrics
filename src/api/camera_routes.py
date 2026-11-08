@@ -199,7 +199,7 @@ def to_api_response(
 
         case IdentificationResult():
             return IdentificationResultResponse(
-                person=message.person,
+                person=message.person if message.person else "No match found",
             )
 
         case VerificationResult():
